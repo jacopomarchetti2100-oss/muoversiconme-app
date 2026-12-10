@@ -183,6 +183,8 @@
     .cliente-voce { display: flex; align-items: center; gap: 12px; text-align: left; border: 1px solid var(--linea); border-radius: 6px; padding: 10px 12px;
       background: var(--superficie-2); transition: border-color .2s; }
     .cliente-voce.attivo { border-color: var(--colore-principale); }
+    /* video da analizzare: icona e numero diventano arancioni */
+    .cliente-voce.da-vedere .iniziale, .cliente-voce.da-vedere .conta { background: var(--arancio, #ff8a1f); color: #1b1206; }
     .cliente-voce small { display: block; color: var(--tenue); font-size: .78rem; }
     .cliente-voce .conta { margin-left: auto; min-width: 22px; height: 22px; border-radius: 999px; background: var(--colore-principale); color: var(--su-verde);
       font-size: .75rem; font-weight: 500; display: grid; place-items: center; padding: 0 6px; }
@@ -1220,7 +1222,7 @@
     nav.replaceChildren(crea('p', { class: 'occhiello' }, 'I tuoi clienti'),
       ...clienti.map(c => {
         const n = daVederePer[c.id] || 0, attivo = c.id === clienteAttivo;
-        return crea('button', { type: 'button', class: 'cliente-voce' + (attivo ? ' attivo' : ''), 'aria-current': attivo ? 'true' : null,
+        return crea('button', { type: 'button', class: 'cliente-voce' + (attivo ? ' attivo' : '') + (n ? ' da-vedere' : ''), 'aria-current': attivo ? 'true' : null,
           onclick: () => scegliCliente(c.id) },
           crea('span', { class: 'iniziale' }, iniziale(c.nome)),
           crea('span', null, c.nome || 'Senza nome'),
