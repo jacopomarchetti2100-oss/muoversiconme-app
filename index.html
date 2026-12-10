@@ -317,6 +317,34 @@
     .registra-pallino { width: 10px; height: 10px; border-radius: 50%; background: #e5484d; animation: pulsa 1s ease-in-out infinite; }
     @keyframes pulsa { 50% { opacity: .3; } }
 
+    /* ====== TEMPO E DIFFICOLTÀ ====== */
+    .riga-resoconto td { padding-top: 0; }
+    .riga-resoconto.segue td { border-bottom: 0; padding-bottom: 8px; }
+    /* tutto su una riga: Tempo [  ] min · Difficoltà [Facile][Moderato][Difficile][Estremo] */
+    .resoconto { margin-left: 44px; display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
+    .resoconto-tempo, .resoconto-difficolta { display: flex; align-items: center; gap: 10px; font-size: .8rem; color: var(--tenue); }
+    .con-unita { display: inline-flex; align-items: center; gap: 8px; color: var(--testo); font-size: .9rem; }
+    .con-unita input { width: 64px; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--linea); background: var(--sfondo); color: var(--testo); font-size: .95rem; }
+    .con-unita input:focus { outline: none; border-color: var(--colore-principale); }
+    .livelli { display: flex; gap: 6px; flex-wrap: wrap; }
+    .livello { border: 1px solid var(--linea); border-radius: 999px; padding: 6px 11px; background: none; font-size: .82rem; transition: background .2s, border-color .2s; }
+    .livello:hover { border-color: var(--testo); }
+    /* un colore per livello: verde, giallo, arancio, rosso */
+    .facile    { --liv: #74cb1a; }
+    .moderato  { --liv: #e5b62e; }
+    .difficile { --liv: #ef7d2d; }
+    .estremo   { --liv: #e5484d; }
+    .nota-audio .bottone, .es .nota-audio { white-space: nowrap; }
+    .livello.scelto { background: var(--liv); border-color: var(--liv); color: #1b252e; font-weight: 400; }
+    .livello-etichetta { background: var(--liv); color: #1b252e; }
+    .resoconto-coach { margin-top: 10px; }
+    @container (max-width: 680px) {
+      .tabella .riga-resoconto td { padding: 0 0 14px 44px; }
+      .resoconto { margin-left: 0; }
+      .tabella tr.riga-resoconto.segue { border-bottom: 0; }
+      .tabella tr.ha-commento + tr.riga-resoconto { padding-top: 0; }
+    }
+
     /* ====== PAGINA DEL CLIENTE: CHIARA (quella dell'allenatore resta scura) ====== */
     .logo-chiaro { display: none; }
     body[data-vista="cliente"] {
@@ -445,6 +473,7 @@
   let clienteAttivo = null; // di chi sto guardando scheda, video e chat
   let esercizi = [];
   let videoPer = {};        // esercizio_id → riga video
+  let resocontoPer = {};    // esercizio_id → tempo e difficoltà segnati dal cliente
   let messaggi = [];
   let canale = null;
   let settimanaVista = null; // quale settimana della scheda sto guardando
@@ -452,7 +481,7 @@
   /* ===================== SETTIMANE =====================
      Ogni esercizio appartiene a una settimana (colonna "settimana").
      Nel profilo del cliente, "settimana" è la settimana IN CORSO:
-     il cliente vede quella e le precedenti, l'allenatore anche quelle future. */
+     sia il cliente sia l'allenatore vedono tutte le settimane, e la pagina si apre su quella in corso. */
   const MAX_AUDIO = 120;    // durata massima di una nota audio, in secondi
   const settimanaDi = e => e.settimana || 1;
   const eserciziVista = () => esercizi.filter(e => settimanaDi(e) === settimanaVista);
@@ -577,7 +606,7 @@
   function esci() {
     if (canale) { sb.removeChannel(canale); canale = null; }
     clearTimeout(timerControllo);
-    io = allenatore = clienteAttivo = null; clienti = []; esercizi = []; videoPer = {}; messaggi = [];
+    io = allenatore = clienteAttivo = null; clienti = []; esercizi = []; videoPer = {}; resocontoPer = {}; messaggi = [];
     fermaRegistrazione(); settimanaVista = null;
     inModificaScheda = false; bozze.clear(); inModifica.clear(); contati.clear();
     for (const box of [$('chat-cliente'), $('chat-coach')]) { box.replaceChildren(); delete box.dataset.pronta; }
@@ -626,13 +655,15 @@
   async function caricaDatiCliente() {
     if (!clienteAttivo) { esercizi = []; videoPer = {}; messaggi = []; disegna(); return; }
     const cid = clienteAttivo;
-    const [es, vi, me] = await Promise.all([
+    const [es, vi, me, re] = await Promise.all([
       sb.from('esercizi').select('*').eq('cliente_id', cid).order('ordine'),
       sb.from('video').select('*').eq('cliente_id', cid),
       sb.from('messaggi').select('*').eq('cliente_id', cid).order('inviato_il').limit(500),
+      sb.from('resoconti').select('*').eq('cliente_id', cid),
     ]);
     if (cid !== clienteAttivo) return;   // nel frattempo l'allenatore ha cambiato cliente
     esercizi = ok(es); messaggi = ok(me);
+    leggiResoconti(re);
     videoPer = {}; for (const v of ok(vi)) videoPer[v.esercizio_id] = v;
     disegna();
   }
@@ -651,6 +682,17 @@
       const p = ok(await sb.from('profili').select('settimana').eq('id', io.id).maybeSingle());
       if (p && p.settimana !== io.settimana) { io.settimana = p.settimana; settimanaVista = p.settimana; }
     }
+  }
+  // tempo e difficoltà: se la tabella non c'è ancora (SQL 04 non eseguito) la pagina funziona lo stesso
+  function leggiResoconti(risposta) {
+    resocontoPer = {};
+    if (risposta.error) { console.warn('resoconti non disponibili:', risposta.error.message); return; }
+    for (const r of risposta.data) resocontoPer[r.esercizio_id] = r;
+  }
+  async function ricaricaResoconti() {
+    const cid = clienteAttivo; if (!cid) return;
+    const risposta = await sb.from('resoconti').select('*').eq('cliente_id', cid);
+    if (cid === clienteAttivo) leggiResoconti(risposta);
   }
   async function ricaricaMessaggi() {
     const cid = clienteAttivo; if (!cid) return;
@@ -694,9 +736,9 @@
         try {
           // controlla anche gli esercizi: così la scheda pubblicata dall'allenatore compare da sola
           const firma = () => messaggi.length + '|' + JSON.stringify(Object.values(videoPer).map(v => v.id + v.stato + v.caricato_il)) + '|' + JSON.stringify(daVederePer)
-            + '|' + io.settimana + '|' + JSON.stringify(esercizi.map(e => [e.id, e.settimana, e.ordine, e.nome, e.nota, e.serie, e.recupero, e.nota_audio]));
+            + '|' + JSON.stringify(resocontoPer) + '|' + io.settimana + '|' + JSON.stringify(esercizi.map(e => [e.id, e.settimana, e.ordine, e.nome, e.nota, e.serie, e.recupero, e.nota_audio]));
           const prima = firma();
-          await Promise.all([ricaricaMessaggi(), ricaricaVideo(), !inModificaScheda && ricaricaEsercizi(), io.ruolo === 'coach' && contaDaVedere()]);
+          await Promise.all([ricaricaMessaggi(), ricaricaVideo(), !inModificaScheda && ricaricaEsercizi(), io.ruolo === 'coach' && ricaricaResoconti(), io.ruolo === 'coach' && contaDaVedere()]);
           const dopo = firma();
           if (prima !== dopo) disegna();
         } catch (e) { console.error(e); }
@@ -767,6 +809,58 @@
   lettore.addEventListener('click', e => { if (e.target === lettore) chiudiLettore(); });
   lettore.addEventListener('close', () => { video.pause(); video.removeAttribute('src'); video.load(); });
 
+  /* ===================== TEMPO E DIFFICOLTÀ ===================== */
+  const DIFFICOLTA = ['facile', 'moderato', 'difficile', 'estremo'];
+  const nomeDifficolta = d => d.charAt(0).toUpperCase() + d.slice(1);
+  const bozzeMinuti = new Map();   // minuti che il cliente sta scrivendo, non ancora salvati
+
+  // Salva quello che il cliente ha segnato per un esercizio (si corregge quante volte vuole)
+  async function salvaResoconto(es, cambio) {
+    const prima = resocontoPer[es.id] || {};
+    const nuovo = { esercizio_id: es.id, cliente_id: io.id, minuti: prima.minuti ?? null, difficolta: prima.difficolta ?? null,
+      ...cambio, aggiornato_il: new Date().toISOString() };
+    resocontoPer[es.id] = nuovo; disegna();
+    try {
+      ok(await sb.from('resoconti').upsert(nuovo, { onConflict: 'esercizio_id' }));
+      bozzeMinuti.delete(es.id);
+      avvisa('Segnato');
+    } catch (e) {
+      resocontoPer[es.id] = prima.esercizio_id ? prima : undefined; disegna();
+      if (/resoconti/i.test(e.message || '')) avvisa('Manca l\'aggiornamento su Supabase: esegui supabase/04-tempo-difficolta.sql');
+      else errore(e, 'Salvataggio');
+    }
+  }
+
+  // Riga sotto l'esercizio (cliente): minuti + 4 livelli di difficoltà
+  function rigaResoconto(es) {
+    const r = resocontoPer[es.id] || {};
+    const minuti = crea('input', { type: 'number', min: 1, max: 600, inputmode: 'numeric', placeholder: 'min', 'data-minuti': es.id,
+      'aria-label': 'Minuti di allenamento per ' + es.nome, value: bozzeMinuti.has(es.id) ? bozzeMinuti.get(es.id) : (r.minuti ?? '') });
+    minuti.addEventListener('input', () => bozzeMinuti.set(es.id, minuti.value));
+    minuti.addEventListener('change', () => {
+      const n = parseInt(minuti.value, 10);
+      if (minuti.value === '') return salvaResoconto(es, { minuti: null });
+      if (!(n >= 1 && n <= 600)) { avvisa('Scrivi i minuti, da 1 a 600'); return; }
+      salvaResoconto(es, { minuti: n });
+    });
+    return crea('div', { class: 'resoconto' },
+      crea('label', { class: 'resoconto-tempo' }, 'Tempo', crea('span', { class: 'con-unita' }, minuti, 'min')),
+      crea('div', { class: 'resoconto-difficolta', role: 'group', 'aria-label': 'Difficoltà di ' + es.nome },
+        crea('span', null, 'Difficoltà'),
+        crea('div', { class: 'livelli' }, DIFFICOLTA.map(d => crea('button', {
+          type: 'button', class: 'livello ' + d + (r.difficolta === d ? ' scelto' : ''), 'aria-pressed': r.difficolta === d ? 'true' : 'false',
+          onclick: () => salvaResoconto(es, { difficolta: r.difficolta === d ? null : d }) }, nomeDifficolta(d))))));
+  }
+
+  // Cosa vede l'allenatore: "25 min · Difficile"
+  function riassuntoResoconto(es) {
+    const r = resocontoPer[es.id];
+    if (!r || (!r.minuti && !r.difficolta)) return crea('span', { class: 'meta' }, 'tempo e difficoltà: non segnati');
+    return crea('span', { class: 'azioni' },
+      r.minuti ? crea('span', { class: 'etichetta' }, icona('orologio'), r.minuti + ' min') : null,
+      r.difficolta ? crea('span', { class: 'etichetta livello-etichetta ' + r.difficolta }, nomeDifficolta(r.difficolta)) : null);
+  }
+
   /* ===================== VISTA CLIENTE ===================== */
   const pulsanteCarica = (es, testo, secondario) => {
     const input = crea('input', { type: 'file', accept: 'video/*', 'aria-label': testo + ': ' + es.nome });
@@ -783,9 +877,9 @@
   const nomeAllenatore = () => (allenatore && allenatore.nome) || 'Il tuo allenatore';
 
   function disegnaCliente() {
-    // il cliente vede la settimana in corso e quelle passate, non quelle già programmate per dopo
+    // il cliente vede tutte le settimane; la pagina si apre su quella in corso
     const inCorso = io.settimana || 1;
-    const elenco = settimaneDisponibili(inCorso, true);
+    const elenco = settimaneDisponibili(inCorso, false);
     if (!elenco.includes(settimanaVista)) settimanaVista = inCorso;
     const esercizi = eserciziVista();   // da qui in giù: solo gli esercizi della settimana scelta
     $('cli-occhiello').textContent = 'Ciao ' + (io.nome || '');
@@ -816,11 +910,12 @@
           metaVideo(v));
       }
       const haCommento = v && v.stato === 'visto' && v.commento;
-      corpo.append(crea('tr', { class: haCommento ? 'ha-commento' : null },
+      corpo.append(crea('tr', { class: 'ha-commento' },
         cellaEsercizio(es, i),
         crea('td', { class: 'dose', 'data-etichetta': 'Serie' }, es.serie || '—'),
         crea('td', { class: 'dose', 'data-etichetta': 'Recupero' }, es.recupero || '—'),
         crea('td', { class: 'cella-video' }, contenuto)));
+      corpo.append(crea('tr', { class: 'riga-resoconto' + (haCommento ? ' segue' : '') }, crea('td', { colspan: 4 }, rigaResoconto(es))));
       if (haCommento) {
         corpo.append(crea('tr', { class: 'riga-commento' }, crea('td', { colspan: 4 },
           crea('div', { class: 'commento' },
@@ -863,7 +958,7 @@
     clienteAttivo = id; contati.delete('chat-coach');
     settimanaVista = (clienteSel() || {}).settimana || 1;
     try { localStorage.setItem('mcm-cliente-attivo', id); } catch (e) {}
-    esercizi = []; videoPer = {}; messaggi = []; disegna();
+    esercizi = []; videoPer = {}; resocontoPer = {}; messaggi = []; disegna();
     try { await caricaDatiCliente(); } catch (e) { errore(e, 'Caricamento cliente'); }
   }
 
@@ -907,8 +1002,6 @@
           ? crea('button', { type: 'button', class: 'bottone piccolo', onclick: () => rendiInCorso(c, settimanaVista) }, 'Rendi settimana in corso') : null,
         crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: apriEditor }, icona('matita'), esercizi.length ? 'Modifica settimana' : 'Crea scheda')));
     const parti = [testa, barraSettimane(elenco, inCorso, true), testaSettimana];
-    if (settimanaVista > inCorso && esercizi.length)
-      parti.push(crea('p', { class: 'nascosta' }, nome + ' non vede ancora questa settimana: la vedrà quando la rendi settimana in corso.'));
 
     if (!esercizi.length) {
       parti.push(crea('div', { class: 'vuoto' }, crea('strong', null, 'Nessun esercizio in questa settimana.'), 'Premi "Crea scheda" per preparare la settimana ' + settimanaVista + ' di ' + nome + '.'));
@@ -944,7 +1037,8 @@
         }
         corpo.append(crea('tr', null,
           cellaEsercizio(es, i),
-          crea('td', { class: 'dose-coach', 'data-etichetta': 'Prescrizione' }, es.serie || '—', crea('br'), crea('span', { class: 'meta' }, 'recupero ' + (es.recupero || '—'))),
+          crea('td', { class: 'dose-coach', 'data-etichetta': 'Prescrizione' }, es.serie || '—', crea('br'), crea('span', { class: 'meta' }, 'recupero ' + (es.recupero || '—')),
+            crea('div', { class: 'resoconto-coach' }, riassuntoResoconto(es))),
           crea('td', { class: 'cella-video' }, cellaVideo),
           crea('td', { class: 'cella-feedback' }, cellaFeedback)));
       });
@@ -970,7 +1064,7 @@
     apriEditor();
   }
   async function rendiInCorso(c, n) {
-    if (!confirm('Rendere la settimana ' + n + ' quella in corso? ' + (c.nome || 'Il cliente') + ' vedrà questa scheda.')) return;
+    if (!confirm('Rendere la settimana ' + n + ' quella in corso? La pagina di ' + (c.nome || 'il cliente') + ' si aprirà su questa scheda.')) return;
     try {
       ok(await sb.from('profili').update({ settimana: n }).eq('id', c.id));
       c.settimana = n;
@@ -1137,9 +1231,7 @@
       if (audioDaCancellare.length) sb.storage.from('audio').remove(audioDaCancellare).catch(() => {});
       inModificaScheda = false; bozzaScheda = null;
       await caricaClienti(); await caricaDatiCliente();
-      avvisa(settimana > (c.settimana || 1)
-        ? 'Settimana ' + settimana + ' salvata. ' + (c.nome || 'Il cliente') + ' la vedrà quando la rendi settimana in corso'
-        : 'Scheda salvata: ' + (c.nome || 'il cliente') + ' la vede già');
+      avvisa('Settimana ' + settimana + ' salvata: ' + (c.nome || 'il cliente') + ' la vede già');
     } catch (e) {
       bottone.disabled = false;
       errore(e, 'Salvataggio scheda');
