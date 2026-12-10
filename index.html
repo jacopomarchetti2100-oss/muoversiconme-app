@@ -198,9 +198,16 @@
     .cella-feedback { min-width: 220px; }
     .dettaglio { min-width: 0; container-type: inline-size; }
     .dose-coach { font-size: .92rem; }
-    @container (max-width: 520px) {
+    /* telefono: i clienti stanno su una banda che scorre di lato, nomi sempre interi */
+    @media (max-width: 700px) {
+      .clienti-lista { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+        margin: 0 -20px; padding: 0 20px 18px; scroll-padding: 0 20px;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 20px, #000 calc(100% - 28px), transparent 100%);
+                mask-image: linear-gradient(90deg, transparent 0, #000 20px, #000 calc(100% - 28px), transparent 100%); }
+      .clienti-lista::-webkit-scrollbar { display: none; }
       .clienti-lista .occhiello { display: none; }
-      .cliente-voce { min-width: 0; flex: 1; }
+      .cliente-voce { flex: none; min-width: 0; white-space: nowrap; scroll-snap-align: start; padding: 8px 14px 8px 8px; gap: 10px; }
+      .cliente-voce .iniziale { width: 30px; height: 30px; font-size: .85rem; }
     }
     @container (max-width: 680px) {
       .cella-feedback { min-width: 0; }
@@ -353,6 +360,26 @@
     .anteprima { display: block; max-width: 220px; max-height: 140px; border-radius: 6px; background: #000; object-fit: cover; }
     .lettore img { display: block; width: 100%; max-height: 78vh; object-fit: contain; background: #000; }
 
+    /* ====== TAGLIO DEL VIDEO ====== */
+    .taglia video { display: block; width: 100%; max-height: 52vh; background: #000; }
+    .taglia-corpo { padding: 16px 18px 20px; }
+    .taglia-aiuto { font-size: .85rem; color: var(--tenue); margin-bottom: 12px; }
+    .taglia-barra { position: relative; height: 44px; margin: 4px 0 8px; }
+    .taglia-barra::before { content: ""; position: absolute; left: 0; right: 0; top: 18px; height: 8px; border-radius: 4px; background: var(--superficie-2); }
+    .taglia-scelta { position: absolute; top: 18px; height: 8px; border-radius: 4px; background: var(--colore-principale); }
+    /* due cursori sovrapposti: si trascinano solo le maniglie */
+    .taglia-barra input { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+    .taglia-barra input::-webkit-slider-runnable-track { background: none; }
+    .taglia-barra input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 22px; height: 34px; border-radius: 6px;
+      background: var(--testo); border: 3px solid var(--colore-principale); cursor: ew-resize; }
+    .taglia-barra input::-moz-range-thumb { pointer-events: auto; width: 18px; height: 30px; border-radius: 6px; background: var(--testo); border: 3px solid var(--colore-principale); cursor: ew-resize; }
+    .taglia-barra input::-moz-range-track { background: none; }
+    .taglia-info { font-size: .9rem; margin-bottom: 14px; }
+    .taglia-avviso { color: #ff9b8a; font-weight: 400; margin-left: 6px; }
+    body[data-vista="cliente"] .taglia-avviso { color: #b3261e; }
+    .taglia-tasti { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    #taglia-progresso { width: 100%; height: 10px; accent-color: var(--colore-principale); margin-bottom: 10px; }
+
     /* ====== TEMPO E DIFFICOLTÀ ====== */
     .riga-resoconto td { padding-top: 0; }
     .riga-resoconto.segue td { border-bottom: 0; padding-bottom: 8px; }
@@ -485,6 +512,37 @@
     </div>
     <video id="lettore-video" controls playsinline></video>
     <img id="lettore-foto" alt="" hidden>
+  </dialog>
+
+  <!-- Taglio del video prima del caricamento -->
+  <dialog class="lettore taglia" id="taglia" aria-labelledby="taglia-titolo">
+    <div class="lettore-testa">
+      <strong id="taglia-titolo"></strong>
+      <button type="button" class="chiudi" id="taglia-annulla">Annulla ✕</button>
+    </div>
+    <video id="taglia-video" playsinline></video>
+    <div class="taglia-corpo">
+      <div id="taglia-comandi">
+        <p class="taglia-aiuto">Trascina le due maniglie per scegliere da dove a dove tenere il video.</p>
+        <div class="taglia-barra">
+          <div class="taglia-scelta" id="taglia-scelta"></div>
+          <input type="range" id="taglia-inizio" aria-label="Inizio del pezzo">
+          <input type="range" id="taglia-fine" aria-label="Fine del pezzo">
+        </div>
+        <p class="taglia-info"><span id="taglia-tempi"></span> <strong class="taglia-avviso" id="taglia-avviso"></strong></p>
+        <div class="taglia-tasti">
+          <button type="button" class="bottone piccolo secondario" id="taglia-prova">▶ Guarda il pezzo</button>
+          <span class="azioni">
+            <button type="button" class="link-testo" id="taglia-tutto">Usa il video intero</button>
+            <button type="button" class="bottone" id="taglia-ok">✂ Taglia e carica</button>
+          </span>
+        </div>
+      </div>
+      <div id="taglia-lavoro" hidden>
+        <progress id="taglia-progresso" max="1" value="0"></progress>
+        <p class="taglia-aiuto">Sto tagliando il video… ci vuole quanto dura il pezzo. Tieni aperta questa pagina.</p>
+      </div>
+    </div>
   </dialog>
 
   <div class="avviso" id="avviso" role="status" aria-live="polite"></div>
@@ -830,20 +888,157 @@
     return { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', '3gp': 'video/3gpp' }[est] || '';
   };
 
-  async function caricaVideo(es, file) {
-    if (!file) return;
-    const tipo = tipoVideo(file);
-    if (!['video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp'].includes(tipo)) { avvisa('Scegli un video .mp4 o .mov'); return; }
-    if (file.size > MAX_VIDEO) { avvisa('Video troppo pesante (' + formattaPeso(file.size) + '): massimo 50 MB. Registra in 1080p e una clip più breve.'); return; }
+  /* ===================== TAGLIO DEL VIDEO =====================
+     Prima di caricare un video si apre una finestra con l'anteprima e due maniglie
+     (inizio e fine). "Taglia e carica" crea un video NUOVO con solo quel pezzo:
+     lo fa il browser stesso, riproducendo il pezzo, quindi ci mette tanto
+     quanto dura il pezzo scelto. Su Supabase va solo il pezzo tagliato. */
+  const MAX_SECONDI_VIDEO = 90;   // durata massima del video del cliente (1:30)
+
+  // Apre la finestra di taglio. Risponde con { blob, mime, durata, nome } oppure null se si annulla.
+  function tagliaVideo(file, { max = null, titolo = 'Taglia il video' } = {}) {
+    return new Promise(risolvi => {
+      const d = $('taglia'), v = $('taglia-video'), inizio = $('taglia-inizio'), fine = $('taglia-fine');
+      const url = URL.createObjectURL(file);
+      let durata = 0, finito = false, fermaA = null;
+      const chiudi = esito => {
+        if (finito) return; finito = true;
+        v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url);
+        if (d.open) d.close();
+        risolvi(esito);
+      };
+      const tempo = s => formattaDurata(s) || '0:00';
+      const aggiorna = () => {
+        const a = +inizio.value, b = +fine.value, lungo = b - a;
+        $('taglia-scelta').style.left = (a / durata * 100) + '%';
+        $('taglia-scelta').style.right = (100 - b / durata * 100) + '%';
+        $('taglia-tempi').textContent = 'Da ' + tempo(a) + ' a ' + tempo(b) + ' · durata ' + tempo(lungo);
+        const troppo = max && lungo > max + 0.5;
+        $('taglia-avviso').textContent = troppo ? 'Massimo ' + tempo(max) + ': accorcia il pezzo' : '';
+        $('taglia-ok').disabled = troppo || lungo < 1;
+        // il video intero si può usare solo se rispetta durata e peso
+        $('taglia-tutto').hidden = (max && durata > max + 0.5) || file.size > MAX_VIDEO;
+      };
+      $('taglia-titolo').textContent = titolo;
+      $('taglia-comandi').hidden = false; $('taglia-lavoro').hidden = true; $('taglia-annulla').hidden = false;
+      v.muted = false; v.src = url;
+      v.onloadedmetadata = async () => {
+        v.onloadedmetadata = null;
+        durata = await durataVera(v);
+        if (!durata) { avvisa('Non riesco a leggere questo video: prova con un .mp4 o un .mov'); return chiudi(null); }
+        for (const r of [inizio, fine]) { r.min = 0; r.max = Math.floor(durata * 10) / 10; r.step = 0.1; }
+        inizio.value = 0; fine.value = max ? Math.min(durata, max) : durata;
+        aggiorna();
+      };
+      v.onerror = () => { avvisa('Non riesco ad aprire questo video'); chiudi(null); };
+      v.ontimeupdate = () => { if (fermaA != null && v.currentTime >= fermaA) { v.pause(); fermaA = null; } };
+      inizio.oninput = () => { if (+inizio.value > +fine.value - 1) inizio.value = Math.max(0, +fine.value - 1); v.pause(); v.currentTime = +inizio.value; aggiorna(); };
+      fine.oninput = () => { if (+fine.value < +inizio.value + 1) fine.value = Math.min(durata, +inizio.value + 1); v.pause(); v.currentTime = +fine.value; aggiorna(); };
+      $('taglia-prova').onclick = () => { v.currentTime = +inizio.value; fermaA = +fine.value; v.play().catch(() => {}); };
+      $('taglia-annulla').onclick = () => chiudi(null);
+      d.oncancel = e => { e.preventDefault(); if ($('taglia-lavoro').hidden) chiudi(null); };   // Esc chiude, ma non durante il taglio
+      $('taglia-tutto').onclick = () => chiudi({ blob: file, mime: tipoVideo(file), durata, nome: file.name });
+      $('taglia-ok').onclick = async () => {
+        const a = +inizio.value, b = +fine.value;
+        // se il pezzo è il video intero e va bene così, niente taglio
+        if (a < 0.2 && b > durata - 0.2 && !$('taglia-tutto').hidden) return chiudi({ blob: file, mime: tipoVideo(file), durata, nome: file.name });
+        $('taglia-comandi').hidden = true; $('taglia-lavoro').hidden = false; $('taglia-annulla').hidden = true;
+        v.pause();
+        try {
+          const pezzo = await ricreaPezzo(url, a, b, p => { $('taglia-progresso').value = p; });
+          if (pezzo.blob.size > MAX_VIDEO) { avvisa('Il pezzo pesa ancora troppo (' + formattaPeso(pezzo.blob.size) + '): scegline uno più corto'); $('taglia-comandi').hidden = false; $('taglia-lavoro').hidden = true; $('taglia-annulla').hidden = false; return; }
+          chiudi({ ...pezzo, nome: file.name.replace(/\.[^.]+$/, '') + '-tagliato.' + (pezzo.mime === 'video/mp4' ? 'mp4' : 'webm') });
+        } catch (e) {
+          console.error('taglio', e);
+          avvisa('Questo browser non riesce a tagliare il video: prova con Chrome o Safari aggiornati');
+          $('taglia-comandi').hidden = false; $('taglia-lavoro').hidden = true; $('taglia-annulla').hidden = false;
+        }
+      };
+      d.showModal();
+    });
+  }
+
+  // Alcuni video (i .webm registrati dal browser) non dichiarano la durata: la si scopre saltando alla fine
+  async function durataVera(v) {
+    if (isFinite(v.duration) && v.duration > 0) return v.duration;
+    await new Promise(ok => {
+      const fatto = () => { if (isFinite(v.duration)) { v.removeEventListener('durationchange', fatto); ok(); } };
+      v.addEventListener('durationchange', fatto);
+      v.currentTime = 1e7;
+      setTimeout(ok, 4000);
+    });
+    const d = isFinite(v.duration) ? v.duration : 0;
+    v.currentTime = 0;
+    return d;
+  }
+
+  // Ricrea il pezzo [a, b] del video: lo riproduce di nascosto e lo registra (immagine + audio)
+  async function ricreaPezzo(url, a, b, progresso) {
+    const v = document.createElement('video');
+    v.src = url; v.playsInline = true; v.preload = 'auto';
+    await new Promise((ok, ko) => { v.onloadedmetadata = ok; v.onerror = ko; });
+    // al massimo 1280 px sul lato lungo: qualità buona, file leggero
+    const scala = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+    const tela = document.createElement('canvas');
+    tela.width = Math.round(v.videoWidth * scala / 2) * 2; tela.height = Math.round(v.videoHeight * scala / 2) * 2;
+    const ctx = tela.getContext('2d');
+    const flusso = tela.captureStream(30);
+    let audio = null;
+    try {   // l'audio passa dal video al registratore senza uscire dalle casse
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      const dest = audio.createMediaStreamDestination();
+      audio.createMediaElementSource(v).connect(dest);
+      dest.stream.getAudioTracks().forEach(t => flusso.addTrack(t));
+    } catch (e) { console.warn('taglio senza audio', e); }
+    const formato = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    if (!formato) throw new Error('MediaRecorder non disponibile');
+    const rec = new MediaRecorder(flusso, { mimeType: formato, videoBitsPerSecond: 2500000 });
+    const pezzi = []; rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
+    const fermato = new Promise(ok => { rec.onstop = ok; });
+
+    v.currentTime = a;
+    await new Promise(ok => { v.onseeked = ok; });
+    if (audio && audio.state === 'suspended') await audio.resume();
+    ctx.drawImage(v, 0, 0, tela.width, tela.height);
+    rec.start(500);
+    // se il telefono non lascia partire il video con l'audio, lo si taglia senza audio
+    await v.play().catch(() => { v.muted = true; return v.play(); });
+    await new Promise(fatto => {
+      let chiuso = false;
+      const fine = () => { if (!chiuso) { chiuso = true; fatto(); } };
+      v.onended = fine;   // il pezzo arriva fino all'ultimo fotogramma
+      setTimeout(fine, (b - a + 10) * 1000);   // rete di sicurezza
+      const disegnaFotogramma = () => {
+        if (chiuso) return;
+        ctx.drawImage(v, 0, 0, tela.width, tela.height);
+        progresso(Math.min(1, (v.currentTime - a) / (b - a)));
+        if (v.currentTime >= b - 0.03 || v.ended) return fine();
+        if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(disegnaFotogramma); else requestAnimationFrame(disegnaFotogramma);
+      };
+      disegnaFotogramma();
+    });
+    v.pause(); rec.stop(); await fermato;
+    if (audio) audio.close().catch(() => {});
+    const mime = formato.split(';')[0];
+    return { blob: new Blob(pezzi, { type: mime }), mime, durata: b - a };
+  }
+
+  async function caricaVideo(es, scelto) {
+    if (!scelto) return;
+    if (!['video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp'].includes(tipoVideo(scelto))) { avvisa('Scegli un video .mp4 o .mov'); return; }
+    // prima si sceglie il pezzo da tenere (max 1:30)
+    const pezzo = await tagliaVideo(scelto, { max: MAX_SECONDI_VIDEO, titolo: 'Il tuo video · ' + es.nome });
+    if (!pezzo) return;
+    const file = pezzo.blob, tipo = pezzo.mime, durata = pezzo.durata;
     inCaricamento.add(es.id); disegna();
     try {
-      const durata = await leggiDurata(file);
       const estensione = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp' }[tipo];
       const percorso = io.id + '/' + es.id + '-' + Date.now() + '.' + estensione;
       ok(await sb.storage.from('video').upload(percorso, file, { contentType: tipo }));
       const vecchio = videoPer[es.id];
       ok(await sb.from('video').upsert({
-        esercizio_id: es.id, cliente_id: io.id, percorso, nome_file: file.name, peso: file.size, durata,
+        esercizio_id: es.id, cliente_id: io.id, percorso, nome_file: pezzo.nome, peso: file.size, durata,
         stato: 'da-vedere', commento: '', commentato_il: null, caricato_il: new Date().toISOString(),
       }, { onConflict: 'esercizio_id' }));
       if (vecchio && vecchio.percorso !== percorso) sb.storage.from('video').remove([vecchio.percorso]).catch(() => {});
@@ -1031,6 +1226,9 @@
           crea('span', null, c.nome || 'Senza nome'),
           n ? crea('span', { class: 'conta', title: n + ' video da vedere' }, n) : null);
       }));
+    // sul telefono la banda scorre fino al cliente scelto
+    const scelto = nav.querySelector('.cliente-voce.attivo');
+    if (scelto && nav.scrollWidth > nav.clientWidth) nav.scrollBy({ left: scelto.getBoundingClientRect().left - nav.getBoundingClientRect().left - 20, behavior: 'smooth' });
   }
   async function scegliCliente(id) {
     if (id === clienteAttivo) return;
@@ -1253,10 +1451,18 @@
 
   /* ---------- foto o video di esempio (allenatore) ---------- */
   const TIPI_FOTO = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-  function scegliEsempio(r, file) {
+  async function scegliEsempio(r, file) {
     if (!file) return;
     const tipoV = tipoVideo(file), tipoF = TIPI_FOTO.includes(file.type) ? file.type : '';
     if (!tipoV && !tipoF) { avvisa('Scegli una foto (JPG o PNG) o un video (MP4 o MOV)'); return; }
+    if (tipoV) {   // i video si possono tagliare prima di caricarli
+      const pezzo = await tagliaVideo(file, { titolo: 'Video di esempio' });
+      if (!pezzo) return;
+      if (r.esempioNuovo) URL.revokeObjectURL(r.esempioNuovo.url);
+      r.esempioNuovo = { file: pezzo.blob, mime: pezzo.mime, tipo: 'video', url: URL.createObjectURL(pezzo.blob) };
+      r.esempioTolto = false;
+      return disegnaEditor();
+    }
     if (file.size > MAX_VIDEO) { avvisa('File troppo pesante (' + formattaPeso(file.size) + '): massimo 50 MB'); return; }
     if (r.esempioNuovo) URL.revokeObjectURL(r.esempioNuovo.url);
     r.esempioNuovo = { file, mime: tipoF || tipoV, tipo: tipoF ? 'foto' : 'video', url: URL.createObjectURL(file) };
