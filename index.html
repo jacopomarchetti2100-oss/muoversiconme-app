@@ -362,6 +362,17 @@
     .anteprima { display: block; max-width: 220px; max-height: 140px; border-radius: 6px; background: #000; object-fit: cover; }
     .lettore img { display: block; width: 100%; max-height: 78vh; object-fit: contain; background: #000; }
 
+    /* ====== ATTESA (lettore e taglio) ====== */
+    .lettore-corpo { position: relative; }
+    .lettore-attesa { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; color: #FEFEFE;
+      background: rgba(0, 0, 0, .55); font-size: .95rem; pointer-events: none; margin: 0; }
+    .lettore-attesa[hidden] { display: none; }
+    #lettore-video:not([hidden]) { min-height: 200px; }
+    .rotella { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;
+      display: inline-block; vertical-align: -4px; animation: gira .8s linear infinite; }
+    @keyframes gira { to { transform: rotate(360deg); } }
+    #taglia-apertura { padding: 18px 0 8px; margin: 0; }
+
     /* ====== TAGLIO DEL VIDEO ====== */
     .taglia video { display: block; width: 100%; max-height: 52vh; background: #000; }
     .taglia-corpo { padding: 16px 18px 20px; }
@@ -512,8 +523,11 @@
       <strong id="lettore-titolo"></strong>
       <button type="button" class="chiudi" id="chiudi-lettore">Chiudi ✕</button>
     </div>
-    <video id="lettore-video" controls playsinline></video>
-    <img id="lettore-foto" alt="" hidden>
+    <div class="lettore-corpo">
+      <video id="lettore-video" controls playsinline preload="auto"></video>
+      <img id="lettore-foto" alt="" hidden>
+      <p class="lettore-attesa" id="lettore-attesa" hidden><span class="rotella" aria-hidden="true"></span> Carico…</p>
+    </div>
   </dialog>
 
   <!-- Taglio del video prima del caricamento -->
@@ -524,7 +538,8 @@
     </div>
     <video id="taglia-video" playsinline></video>
     <div class="taglia-corpo">
-      <div id="taglia-comandi">
+      <p class="taglia-aiuto" id="taglia-apertura" hidden><span class="rotella" aria-hidden="true"></span> Apro il video…</p>
+      <div id="taglia-comandi" hidden>
         <p class="taglia-aiuto">Trascina le due maniglie per scegliere da dove a dove tenere il video.</p>
         <div class="taglia-barra">
           <div class="taglia-scelta" id="taglia-scelta"></div>
@@ -896,6 +911,24 @@
      lo fa il browser stesso, riproducendo il pezzo, quindi ci mette tanto
      quanto dura il pezzo scelto. Su Supabase va solo il pezzo tagliato. */
   const MAX_SECONDI_VIDEO = 90;   // durata massima del video del cliente (1:30)
+  const LEGGERO = 15 * 1024 * 1024;  // sopra i 15 MB il video si alleggerisce sempre (si carica e si guarda molto prima)
+
+  // Una foto (JPG) dal primo mezzo secondo del video: serve come copertina leggera
+  async function fotogramma(blob) {
+    const url = URL.createObjectURL(blob), v = document.createElement('video');
+    try {
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+      await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = ko; setTimeout(ko, 8000); });
+      v.currentTime = Math.min(0.5, (isFinite(v.duration) ? v.duration : 1) / 2);
+      await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 3000); });
+      const scala = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+      const tela = document.createElement('canvas');
+      tela.width = Math.round(v.videoWidth * scala); tela.height = Math.round(v.videoHeight * scala);
+      tela.getContext('2d').drawImage(v, 0, 0, tela.width, tela.height);
+      return await new Promise(ok => tela.toBlob(ok, 'image/jpeg', 0.75));
+    } catch (e) { return null; }
+    finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
+  }
 
   // Apre la finestra di taglio. Risponde con { blob, mime, durata, nome } oppure null se si annulla.
   function tagliaVideo(file, { max = null, titolo = 'Taglia il video' } = {}) {
@@ -919,17 +952,20 @@
         $('taglia-avviso').textContent = troppo ? 'Massimo ' + tempo(max) + ': accorcia il pezzo' : '';
         $('taglia-ok').disabled = troppo || lungo < 1;
         // il video intero si può usare solo se rispetta durata e peso
-        $('taglia-tutto').hidden = (max && durata > max + 0.5) || file.size > MAX_VIDEO;
+        $('taglia-tutto').hidden = (max && durata > max + 0.5) || file.size > LEGGERO;
       };
       $('taglia-titolo').textContent = titolo;
-      $('taglia-comandi').hidden = false; $('taglia-lavoro').hidden = true; $('taglia-annulla').hidden = false;
-      v.muted = false; v.src = url;
+      // la finestra si apre subito: "Apro il video…" finché il telefono non l'ha letto
+      $('taglia-comandi').hidden = true; $('taglia-lavoro').hidden = true; $('taglia-apertura').hidden = false; $('taglia-annulla').hidden = false;
+      v.muted = false; v.preload = 'metadata'; v.src = url;
       v.onloadedmetadata = async () => {
         v.onloadedmetadata = null;
         durata = await durataVera(v);
         if (!durata) { avvisa('Non riesco a leggere questo video: prova con un .mp4 o un .mov'); return chiudi(null); }
         for (const r of [inizio, fine]) { r.min = 0; r.max = Math.floor(durata * 10) / 10; r.step = 0.1; }
         inizio.value = 0; fine.value = max ? Math.min(durata, max) : durata;
+        if (!v.currentTime) v.currentTime = 0.01;   // sull'iPhone fa comparire il primo fotogramma
+        $('taglia-apertura').hidden = true; $('taglia-comandi').hidden = false;
         aggiorna();
       };
       v.onerror = () => { avvisa('Non riesco ad aprire questo video'); chiudi(null); };
@@ -978,6 +1014,9 @@
   async function ricreaPezzo(url, a, b, progresso) {
     const v = document.createElement('video');
     v.src = url; v.playsInline = true; v.preload = 'auto';
+    // deve stare nella pagina (anche se invisibile), altrimenti l'iPhone non lo disegna
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.append(v);
     await new Promise((ok, ko) => { v.onloadedmetadata = ok; v.onerror = ko; });
     // al massimo 1280 px sul lato lungo: qualità buona, file leggero
     const scala = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
@@ -995,7 +1034,7 @@
     const formato = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
       .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
     if (!formato) throw new Error('MediaRecorder non disponibile');
-    const rec = new MediaRecorder(flusso, { mimeType: formato, videoBitsPerSecond: 2500000 });
+    const rec = new MediaRecorder(flusso, { mimeType: formato, videoBitsPerSecond: 2000000 });
     const pezzi = []; rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
     const fermato = new Promise(ok => { rec.onstop = ok; });
 
@@ -1021,6 +1060,7 @@
       disegnaFotogramma();
     });
     v.pause(); rec.stop(); await fermato;
+    v.remove();
     if (audio) audio.close().catch(() => {});
     const mime = formato.split(';')[0];
     return { blob: new Blob(pezzi, { type: mime }), mime, durata: b - a };
@@ -1055,21 +1095,28 @@
   const lettore = $('lettore'), video = $('lettore-video');
   // Apre il lettore a schermo intero con un video o una foto presi da una cartella di Supabase
   async function mostraNelLettore(cartella, percorso, tipo, titolo) {
+    // la finestra si apre subito con "Carico…", il video arriva appena pronto
+    const foto = $('lettore-foto'), attesa = $('lettore-attesa');
+    $('lettore-titolo').textContent = titolo;
+    video.hidden = tipo === 'foto'; foto.hidden = tipo !== 'foto'; attesa.hidden = false;
+    if (typeof lettore.showModal === 'function') lettore.showModal(); else lettore.setAttribute('open', '');
     try {
-      const { signedUrl } = ok(await sb.storage.from(cartella).createSignedUrl(percorso, 3600));
-      const foto = $('lettore-foto');
-      $('lettore-titolo').textContent = titolo;
-      video.hidden = tipo === 'foto'; foto.hidden = tipo !== 'foto';
-      if (tipo === 'foto') { foto.src = signedUrl; foto.alt = titolo; } else video.src = signedUrl;
-      if (typeof lettore.showModal === 'function') lettore.showModal(); else lettore.setAttribute('open', '');
-      if (tipo !== 'foto') video.play().catch(() => {});
-    } catch (e) { errore(e, (tipo === 'foto' ? 'Foto' : 'Video') + ' non disponibile'); }
+      const url = await indirizzoFirmato(cartella, percorso);
+      if (!url) throw new Error('not found');
+      if (!lettore.open) return;
+      if (tipo === 'foto') { foto.onload = () => { attesa.hidden = true; }; foto.src = url; foto.alt = titolo; }
+      else {
+        if (cartella === 'esempi') indirizzoFirmato('esempi', copertinaDi(percorso)).then(c => { if (c && !video.currentTime) video.poster = c; }).catch(() => {});
+        video.oncanplay = video.onplaying = () => { attesa.hidden = true; };
+        video.src = url; video.play().catch(() => {});
+      }
+    } catch (e) { chiudiLettore(); errore(e, (tipo === 'foto' ? 'Foto' : 'Video') + ' non disponibile'); }
   }
   const guarda = (v, titolo) => mostraNelLettore('video', v.percorso, 'video', titolo);
-  const chiudiLettore = () => { if (lettore.open) lettore.close(); };
+  function chiudiLettore() { if (lettore.open) lettore.close(); }
   $('chiudi-lettore').addEventListener('click', chiudiLettore);
   lettore.addEventListener('click', e => { if (e.target === lettore) chiudiLettore(); });
-  lettore.addEventListener('close', () => { video.pause(); video.removeAttribute('src'); video.load(); $('lettore-foto').removeAttribute('src'); });
+  lettore.addEventListener('close', () => { video.pause(); video.removeAttribute('src'); video.removeAttribute('poster'); video.load(); $('lettore-foto').removeAttribute('src'); });
 
   /* ===================== TEMPO E DIFFICOLTÀ ===================== */
   const DIFFICOLTA = ['facile', 'moderato', 'difficile', 'estremo'];
@@ -1130,16 +1177,22 @@
     return crea('span', { class: 'bottone piccolo carica' + (secondario ? ' secondario' : '') }, icona('carica'), testo, input);
   };
   // Anteprima dell'esempio dentro la scheda: foto o primo fotogramma del video; toccandola si apre grande
-  const urlEsempi = new Map();   // percorso → indirizzo temporaneo (vale un'ora), per non richiederlo a ogni aggiornamento
+  const urlFirmati = new Map();   // cartella/percorso → indirizzo temporaneo (vale un'ora), per non richiederlo a ogni aggiornamento
+  async function indirizzoFirmato(cartella, percorso) {
+    const chiave = cartella + '/' + percorso, salvato = urlFirmati.get(chiave);
+    if (salvato && salvato.scade > Date.now()) return salvato.url;
+    const { data } = await sb.storage.from(cartella).createSignedUrl(percorso, 3600);
+    if (!data) return null;
+    urlFirmati.set(chiave, { url: data.signedUrl, scade: Date.now() + 50 * 60 * 1000 });
+    return data.signedUrl;
+  }
+  const copertinaDi = percorso => percorso.replace(/\.[^./]+$/, '') + '-copertina.jpg';
+  // Per i video di esempio la miniatura è una piccola foto (la "copertina"): il video si scarica solo quando lo si apre
   function miniaturaEsempio(es) {
     const titolo = 'Come si fa · ' + es.nome, foto = es.esempio_tipo === 'foto';
-    const media = foto ? crea('img', { alt: titolo }) : crea('video', { muted: true, playsinline: true, preload: 'metadata', 'aria-hidden': 'true' });
-    const metti = url => { media.src = foto ? url : url + '#t=0.1'; };
-    const salvato = urlEsempi.get(es.esempio);
-    if (salvato && salvato.scade > Date.now()) metti(salvato.url);
-    else sb.storage.from('esempi').createSignedUrl(es.esempio, 3600).then(({ data }) => {
-      if (data) { urlEsempi.set(es.esempio, { url: data.signedUrl, scade: Date.now() + 50 * 60 * 1000 }); metti(data.signedUrl); }
-    });
+    const media = crea('img', { alt: foto ? titolo : '', loading: 'lazy', decoding: 'async' });
+    media.onerror = () => media.remove();   // video vecchi senza copertina: resta il riquadro con "Guarda come si fa"
+    indirizzoFirmato('esempi', foto ? es.esempio : copertinaDi(es.esempio)).then(url => { if (url) media.src = url; else media.remove(); }).catch(() => media.remove());
     return crea('button', { type: 'button', class: 'miniatura', 'aria-label': 'Guarda: ' + titolo,
       onclick: () => mostraNelLettore('esempi', es.esempio, es.esempio_tipo, titolo) },
       media, crea('span', { class: 'miniatura-etichetta' }, icona('play'), foto ? 'Come si fa' : 'Guarda come si fa'));
@@ -1461,7 +1514,7 @@
       const pezzo = await tagliaVideo(file, { titolo: 'Video di esempio' });
       if (!pezzo) return;
       if (r.esempioNuovo) URL.revokeObjectURL(r.esempioNuovo.url);
-      r.esempioNuovo = { file: pezzo.blob, mime: pezzo.mime, tipo: 'video', url: URL.createObjectURL(pezzo.blob) };
+      r.esempioNuovo = { file: pezzo.blob, mime: pezzo.mime, tipo: 'video', url: URL.createObjectURL(pezzo.blob), copertina: await fotogramma(pezzo.blob) };
       r.esempioTolto = false;
       return disegnaEditor();
     }
@@ -1602,13 +1655,15 @@
           const est = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' }[r.esempioNuovo.mime] || 'bin';
           const percorso = c.id + '/' + nomeFile() + '.' + est;
           ok(await sb.storage.from('esempi').upload(percorso, r.esempioNuovo.file, { contentType: r.esempioNuovo.mime }));
+          // la copertina: una foto leggera per la miniatura (se non riesce, pazienza)
+          if (r.esempioNuovo.copertina) await sb.storage.from('esempi').upload(copertinaDi(percorso), r.esempioNuovo.copertina, { contentType: 'image/jpeg' }).catch(() => {});
           riga.esempio = percorso; riga.esempio_tipo = r.esempioNuovo.tipo;
         }
         if (r.id) ok(await sb.from('esercizi').update(riga).eq('id', r.id));
         else ok(await sb.from('esercizi').insert({ ...riga, cliente_id: c.id }));
       }
       if (audioDaCancellare.length) sb.storage.from('audio').remove(audioDaCancellare).catch(() => {});
-      if (esempiDaCancellare.length) sb.storage.from('esempi').remove(esempiDaCancellare).catch(() => {});
+      if (esempiDaCancellare.length) sb.storage.from('esempi').remove(esempiDaCancellare.flatMap(p => [p, copertinaDi(p)])).catch(() => {});
       inModificaScheda = false; bozzaScheda = null;
       await caricaClienti(); await caricaDatiCliente();
       avvisa(nomeSettimana(settimana) + ' salvata');
