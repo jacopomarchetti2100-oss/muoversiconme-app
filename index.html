@@ -41,6 +41,8 @@
       --tenue: rgba(238, 241, 236, .62);
       --tenuissimo: rgba(238, 241, 236, .4);
       --linea: rgba(238, 241, 236, .12);
+      --su-verde: #1b252e;            /* testo sopra il verde */
+      --verde-testo: var(--colore-principale);   /* scritte verdi */
       --font: "Factor A", "Helvetica Neue", Arial, sans-serif;
       --font-titoli: "pulpo", Georgia, serif;
     }
@@ -69,16 +71,16 @@
     .utente .chi small { color: var(--tenue); font-size: .8rem; }
     .pallino { width: 8px; height: 8px; border-radius: 50%; background: var(--colore-principale); }
     .esci { border: 0; border-radius: 4px; padding: 9px 16px; background: var(--superficie-2); font-size: .9rem; transition: background .2s, color .2s; }
-    .esci:hover { background: var(--colore-principale); color: var(--sfondo); }
+    .esci:hover { background: var(--colore-principale); color: var(--su-verde); }
 
 
     /* ====== PULSANTI ====== */
     .bottone { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 4px; padding: 12px 20px;
-      background: var(--colore-principale); color: var(--sfondo); font-weight: 500; font-size: .95rem; text-decoration: none; transition: background .2s, opacity .2s; }
+      background: var(--colore-principale); color: var(--su-verde); font-weight: 500; font-size: .95rem; text-decoration: none; transition: background .2s, opacity .2s; }
     .bottone:hover { background: var(--testo); }
     .bottone:disabled { opacity: .4; cursor: not-allowed; }
     .bottone.secondario { background: var(--superficie-2); color: var(--testo); font-weight: 400; }
-    .bottone.secondario:hover { background: var(--colore-principale); color: var(--sfondo); }
+    .bottone.secondario:hover { background: var(--colore-principale); color: var(--su-verde); }
     .bottone.piccolo { padding: 8px 14px; font-size: .85rem; }
     .link-testo { border: 0; background: none; color: var(--tenue); font-size: .85rem; text-decoration: underline; text-underline-offset: 3px; }
     .link-testo:hover { color: var(--testo); }
@@ -180,9 +182,9 @@
       background: var(--superficie-2); transition: border-color .2s; }
     .cliente-voce.attivo { border-color: var(--colore-principale); }
     .cliente-voce small { display: block; color: var(--tenue); font-size: .78rem; }
-    .cliente-voce .conta { margin-left: auto; min-width: 22px; height: 22px; border-radius: 999px; background: var(--colore-principale); color: var(--sfondo);
+    .cliente-voce .conta { margin-left: auto; min-width: 22px; height: 22px; border-radius: 999px; background: var(--colore-principale); color: var(--su-verde);
       font-size: .75rem; font-weight: 500; display: grid; place-items: center; padding: 0 6px; }
-    .iniziale { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--colore-principale); color: var(--sfondo);
+    .iniziale { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--colore-principale); color: var(--su-verde);
       font-weight: 500; }
     .aggiungi-cliente { border: 1px dashed var(--linea); border-radius: 6px; padding: 10px 12px; background: none; color: var(--tenuissimo); font-size: .85rem; cursor: not-allowed; text-align: left; }
     .feedback { display: grid; gap: 8px; }
@@ -216,7 +218,7 @@
     .msg .fumetto { padding: 10px 14px; border-radius: 14px 14px 14px 4px; background: var(--superficie-2); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95rem; line-height: 1.4; }
     .msg time { font-size: .72rem; color: var(--tenuissimo); padding: 0 4px; }
     .msg.mio { align-self: flex-end; justify-items: end; }
-    .msg.mio .fumetto { background: var(--colore-principale); color: var(--sfondo); border-radius: 14px 14px 4px 14px; font-weight: 400; }
+    .msg.mio .fumetto { background: var(--colore-principale); color: var(--su-verde); border-radius: 14px 14px 4px 14px; font-weight: 400; }
     .msg.evento { align-self: center; max-width: 92%; justify-items: center; text-align: center; }
     .msg.evento .fumetto { background: none; padding: 2px 0; font-size: .8rem; color: var(--tenue); display: flex; align-items: center; gap: 8px; }
     .msg.evento .fumetto::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--colore-principale); flex: none; }
@@ -227,7 +229,7 @@
     .chat-scrivi textarea { flex: 1; resize: none; max-height: 140px; padding: 11px 14px; border-radius: 20px; border: 1px solid var(--linea); background: var(--sfondo);
       color: var(--testo); font-size: .95rem; line-height: 1.35; }
     .chat-scrivi textarea:focus { outline: none; border-color: var(--colore-principale); }
-    .invia { width: 42px; height: 42px; flex: none; border: 0; border-radius: 50%; background: var(--colore-principale); color: var(--sfondo); display: grid; place-items: center; transition: background .2s, opacity .2s; }
+    .invia { width: 42px; height: 42px; flex: none; border: 0; border-radius: 50%; background: var(--colore-principale); color: var(--su-verde); display: grid; place-items: center; transition: background .2s, opacity .2s; }
     .invia:hover { background: var(--testo); }
     .invia:disabled { opacity: .35; cursor: not-allowed; }
     .invia svg { width: 18px; height: 18px; }
@@ -238,7 +240,7 @@
     .lettore-testa { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; }
     .lettore video { display: block; width: 100%; max-height: 72vh; background: #000; }
     .chiudi { border: 0; border-radius: 4px; padding: 7px 12px; background: var(--superficie-2); }
-    .chiudi:hover { background: var(--colore-principale); color: var(--sfondo); }
+    .chiudi:hover { background: var(--colore-principale); color: var(--su-verde); }
 
     /* ====== AVVISI ====== */
     .avviso { position: fixed; top: 86px; left: 50%; z-index: 40; transform: translate(-50%, -12px); opacity: 0; pointer-events: none;
@@ -285,7 +287,7 @@
     .editor-campi .largo { grid-column: 1 / -1; }
     .editor-tasti { display: flex; flex-direction: column; gap: 4px; padding-top: 24px; }
     .tasto { width: 34px; height: 30px; border: 0; border-radius: 4px; background: var(--superficie-2); color: var(--tenue); font-size: .9rem; }
-    .tasto:hover:not(:disabled) { background: var(--colore-principale); color: var(--sfondo); }
+    .tasto:hover:not(:disabled) { background: var(--colore-principale); color: var(--su-verde); }
     .tasto:disabled { opacity: .3; cursor: not-allowed; }
     .tasto.elimina:hover:not(:disabled) { background: #ff9b8a; }
     .editor-fondo { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
@@ -294,6 +296,50 @@
       .editor-riga { grid-template-columns: minmax(0, 1fr) auto; }
       .editor-riga .num { display: none; }
     }
+
+    /* ====== SETTIMANE (schede divise per settimana) ====== */
+    .settimane { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+    .settimana-voce { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--linea); border-radius: 999px; padding: 8px 14px;
+      background: none; font-size: .9rem; transition: border-color .2s, background .2s; }
+    .settimana-voce:hover { border-color: var(--colore-principale); }
+    .settimana-voce.attiva { background: var(--colore-principale); border-color: var(--colore-principale); color: var(--su-verde); font-weight: 400; }
+    .settimana-voce small { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+    .settimana-voce.nuova { border-style: dashed; color: var(--tenue); }
+    .settimana-testa { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 18px; }
+    .titolo-settimana { font-weight: 300; font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1.05; letter-spacing: -0.02em; }
+    .nascosta { margin-bottom: 18px; font-size: .9rem; color: var(--tenue); }
+
+    /* ====== NOTE AUDIO ====== */
+    .es .nota-audio { grid-column: 2; margin-top: 8px; }
+    .nota-audio audio, .editor-audio audio { display: block; height: 36px; max-width: 100%; }
+    .editor-audio { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: .9rem; color: var(--tenue); }
+    .editor-audio .titolo { width: 100%; }
+    .registra-pallino { width: 10px; height: 10px; border-radius: 50%; background: #e5484d; animation: pulsa 1s ease-in-out infinite; }
+    @keyframes pulsa { 50% { opacity: .3; } }
+
+    /* ====== PAGINA DEL CLIENTE: CHIARA (quella dell'allenatore resta scura) ====== */
+    .logo-chiaro { display: none; }
+    body[data-vista="cliente"] {
+      --sfondo: #f4f6f1;
+      --superficie: #FEFEFE;
+      --superficie-2: #eceee8;
+      --testo: #1b252e;
+      --tenue: rgba(27, 37, 46, .64);
+      --tenuissimo: rgba(27, 37, 46, .42);
+      --linea: rgba(27, 37, 46, .12);
+      --verde-testo: #4b7a1a;
+    }
+    body[data-vista="cliente"] header { background: rgba(244, 246, 241, .9); }
+    body[data-vista="cliente"] .logo-scuro { display: none; }
+    body[data-vista="cliente"] .logo-chiaro { display: block; }
+    body[data-vista="cliente"] em,
+    body[data-vista="cliente"] .es .num,
+    body[data-vista="cliente"] .etichetta.verde { color: var(--verde-testo); }
+    body[data-vista="cliente"] .etichetta.attesa { background: rgba(255, 176, 32, .16); color: #8a5a00; }
+    body[data-vista="cliente"] .bottone:hover,
+    body[data-vista="cliente"] .invia:hover { color: #FEFEFE; }
+    body[data-vista="cliente"] .commento { background: rgba(116, 203, 26, .12); }
+    body[data-vista="cliente"] .rotella { border-color: rgba(27, 37, 46, .15); border-top-color: var(--colore-principale); }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -301,7 +347,10 @@
 
   <!-- ================= BARRA IN ALTO ================= -->
   <header>
-    <a href="./" class="logo"><img src="img/logo-neg.svg" alt="Muoversi con Me — Area clienti"></a>
+    <a href="./" class="logo">
+      <img class="logo-scuro" src="img/logo-neg.svg" alt="Muoversi con Me — Area clienti">
+      <img class="logo-chiaro" src="img/logo.svg" alt="Muoversi con Me — Area clienti">
+    </a>
     <div class="orologio" id="orologio"><span id="ora">--:--:--</span> ITA</div>
     <div class="utente" id="utente" hidden>
       <span class="chi"><span class="pallino"></span><span><span id="utente-nome"></span> <small id="utente-ruolo"></small></span></span>
@@ -341,11 +390,11 @@
         <div class="pannello-testa">
           <div>
             <p class="occhiello" id="cli-occhiello"></p>
-            <h1>La tua scheda <em>della settimana.</em></h1>
+            <h1 id="cli-titolo"></h1>
           </div>
           <div class="riepilogo" id="riepilogo-cliente"></div>
         </div>
-        <p class="obiettivo" id="cli-obiettivo" hidden></p>
+        <div id="cli-settimane"></div>
         <div id="scheda-cliente"></div>
         <p class="nota-prova">Registrati di lato, inquadrando tutto il corpo. Clip brevi (15–40 secondi), massimo 50 MB per video.</p>
       </div>
@@ -398,6 +447,41 @@
   let videoPer = {};        // esercizio_id → riga video
   let messaggi = [];
   let canale = null;
+  let settimanaVista = null; // quale settimana della scheda sto guardando
+
+  /* ===================== SETTIMANE =====================
+     Ogni esercizio appartiene a una settimana (colonna "settimana").
+     Nel profilo del cliente, "settimana" è la settimana IN CORSO:
+     il cliente vede quella e le precedenti, l'allenatore anche quelle future. */
+  const MAX_AUDIO = 120;    // durata massima di una nota audio, in secondi
+  const settimanaDi = e => e.settimana || 1;
+  const eserciziVista = () => esercizi.filter(e => settimanaDi(e) === settimanaVista);
+  function settimaneDisponibili(inCorso, soloFinoAInCorso) {
+    const tutte = new Set(esercizi.map(settimanaDi)); tutte.add(inCorso);
+    return [...tutte].filter(n => !soloFinoAInCorso || n <= inCorso).sort((a, b) => a - b);
+  }
+  function barraSettimane(elenco, inCorso, conNuova) {
+    // le linguette si vedono sempre, anche quando c'è una sola settimana
+    return crea('div', { class: 'settimane', role: 'tablist', 'aria-label': 'Settimane' },
+      elenco.map(n => crea('button', { type: 'button', role: 'tab', class: 'settimana-voce' + (n === settimanaVista ? ' attiva' : ''),
+        'aria-selected': n === settimanaVista ? 'true' : 'false', onclick: () => { settimanaVista = n; disegna(); } },
+        'Settimana ' + n, n === inCorso ? crea('small', null, 'in corso') : null)),
+      conNuova ? crea('button', { type: 'button', class: 'settimana-voce nuova', onclick: nuovaSettimana }, '+ Nuova settimana') : null);
+  }
+
+  /* ===================== NOTE AUDIO ===================== */
+  // Pulsante "Nota audio": al tocco chiede il file a Supabase e lo fa partire
+  function lettoreNotaAudio(percorso, durata) {
+    const b = crea('button', { type: 'button', class: 'bottone piccolo secondario',
+      onclick: async () => {
+        try {
+          const { signedUrl } = ok(await sb.storage.from('audio').createSignedUrl(percorso, 3600));
+          const a = crea('audio', { controls: true, src: signedUrl });
+          b.replaceWith(a); a.play().catch(() => {});
+        } catch (e) { errore(e, 'Nota audio non disponibile'); }
+      } }, icona('play'), 'Nota audio' + (durata ? ' · ' + formattaDurata(durata) : ''));
+    return b;
+  }
 
   /* ===================== UTILITÀ ===================== */
   const $ = id => document.getElementById(id);
@@ -441,7 +525,13 @@
     const a = $('avviso'); a.textContent = testo; a.classList.add('visibile');
     clearTimeout(timerAvviso); timerAvviso = setTimeout(() => a.classList.remove('visibile'), 3200);
   };
-  const errore = (e, cosa) => { console.error(cosa, e); avvisa((cosa ? cosa + ': ' : '') + 'qualcosa non ha funzionato, riprova'); };
+  const errore = (e, cosa) => {
+    console.error(cosa, e);
+    // manca l'aggiornamento del database (supabase/03-settimane-audio.sql): lo diciamo chiaramente
+    if (e && (e.code === '42703' || /settimana|nota_audio|bucket not found/i.test(e.message || '')))
+      return avvisa('Manca l\'aggiornamento su Supabase: esegui supabase/03-settimane-audio.sql');
+    avvisa((cosa ? cosa + ': ' : '') + 'qualcosa non ha funzionato, riprova');
+  };
 
   /* ===================== OROLOGIO ===================== */
   const aggiornaOra = () => $('ora').textContent = new Date().toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome' });
@@ -488,6 +578,7 @@
     if (canale) { sb.removeChannel(canale); canale = null; }
     clearTimeout(timerControllo);
     io = allenatore = clienteAttivo = null; clienti = []; esercizi = []; videoPer = {}; messaggi = [];
+    fermaRegistrazione(); settimanaVista = null;
     inModificaScheda = false; bozze.clear(); inModifica.clear(); contati.clear();
     for (const box of [$('chat-cliente'), $('chat-coach')]) { box.replaceChildren(); delete box.dataset.pronta; }
     mostraVista('login'); window.scrollTo(0, 0);
@@ -506,9 +597,11 @@
         await caricaClienti();
         const ricordato = (() => { try { return localStorage.getItem('mcm-cliente-attivo'); } catch (e) { return null; } })();
         clienteAttivo = (clienti.find(c => c.id === ricordato) || clienti[0] || {}).id || null;
+        settimanaVista = (clienteSel() || {}).settimana || 1;
       } else {
         allenatore = io.coach_id ? ok(await sb.from('profili').select('id, nome').eq('id', io.coach_id).maybeSingle()) : null;
         clienteAttivo = io.id;
+        settimanaVista = io.settimana || 1;
       }
       mostraVista(io.ruolo === 'coach' ? 'coach' : 'cliente');
       await caricaDatiCliente();
@@ -549,6 +642,16 @@
     if (cid !== clienteAttivo) return;
     videoPer = {}; for (const v of righe) videoPer[v.esercizio_id] = v;
   }
+  async function ricaricaEsercizi() {
+    const cid = clienteAttivo; if (!cid) return;
+    const righe = ok(await sb.from('esercizi').select('*').eq('cliente_id', cid).order('ordine'));
+    if (cid === clienteAttivo) esercizi = righe;
+    // il cliente controlla anche se l'allenatore ha cambiato la settimana in corso
+    if (io.ruolo !== 'coach') {
+      const p = ok(await sb.from('profili').select('settimana').eq('id', io.id).maybeSingle());
+      if (p && p.settimana !== io.settimana) { io.settimana = p.settimana; settimanaVista = p.settimana; }
+    }
+  }
   async function ricaricaMessaggi() {
     const cid = clienteAttivo; if (!cid) return;
     const righe = ok(await sb.from('messaggi').select('*').eq('cliente_id', cid).order('inviato_il').limit(500));
@@ -585,13 +688,15 @@
     let ultimoControllo = Date.now();
     const controlla = async () => {
       if (!io) return;
-      const intervallo = vivoAttivo ? 20000 : 4000;
+      const intervallo = 4000;   // ogni 4 secondi: messaggi, video ed esercizi nuovi
       if (document.visibilityState === 'visible' && Date.now() - ultimoControllo >= intervallo) {
         ultimoControllo = Date.now();
         try {
-          const firma = () => messaggi.length + '|' + JSON.stringify(Object.values(videoPer).map(v => v.id + v.stato + v.caricato_il)) + '|' + JSON.stringify(daVederePer);
+          // controlla anche gli esercizi: così la scheda pubblicata dall'allenatore compare da sola
+          const firma = () => messaggi.length + '|' + JSON.stringify(Object.values(videoPer).map(v => v.id + v.stato + v.caricato_il)) + '|' + JSON.stringify(daVederePer)
+            + '|' + io.settimana + '|' + JSON.stringify(esercizi.map(e => [e.id, e.settimana, e.ordine, e.nome, e.nota, e.serie, e.recupero, e.nota_audio]));
           const prima = firma();
-          await Promise.all([ricaricaMessaggi(), ricaricaVideo(), io.ruolo === 'coach' && contaDaVedere()]);
+          await Promise.all([ricaricaMessaggi(), ricaricaVideo(), !inModificaScheda && ricaricaEsercizi(), io.ruolo === 'coach' && contaDaVedere()]);
           const dopo = firma();
           if (prima !== dopo) disegna();
         } catch (e) { console.error(e); }
@@ -672,14 +777,20 @@
     crea('div', { class: 'es' },
       crea('span', { class: 'num' }, String(i + 1).padStart(2, '0')),
       crea('span', { class: 'nome' }, es.nome),
-      es.nota ? crea('span', { class: 'nota' }, es.nota) : null));
+      es.nota ? crea('span', { class: 'nota' }, es.nota) : null,
+      es.nota_audio ? crea('span', { class: 'nota-audio' }, lettoreNotaAudio(es.nota_audio, es.nota_audio_durata)) : null));
   const metaVideo = v => crea('span', { class: 'meta' }, [formattaDurata(v.durata), formattaPeso(v.peso), formattaOra(v.caricato_il)].filter(Boolean).join(' · '));
   const nomeAllenatore = () => (allenatore && allenatore.nome) || 'Il tuo allenatore';
 
   function disegnaCliente() {
-    $('cli-occhiello').textContent = 'Ciao ' + (io.nome || '') + ' · Settimana ' + (io.settimana || 1);
-    const ob = $('cli-obiettivo'); ob.hidden = !io.obiettivo;
-    ob.replaceChildren('Obiettivo: ', crea('mark', null, io.obiettivo || ''));
+    // il cliente vede la settimana in corso e quelle passate, non quelle già programmate per dopo
+    const inCorso = io.settimana || 1;
+    const elenco = settimaneDisponibili(inCorso, true);
+    if (!elenco.includes(settimanaVista)) settimanaVista = inCorso;
+    const esercizi = eserciziVista();   // da qui in giù: solo gli esercizi della settimana scelta
+    $('cli-occhiello').textContent = 'Ciao ' + (io.nome || '');
+    $('cli-titolo').replaceChildren('Settimana ', crea('em', null, settimanaVista + '.'));
+    $('cli-settimane').replaceChildren(...[barraSettimane(elenco, inCorso, false)].filter(Boolean));
 
     const box = $('scheda-cliente');
     if (!esercizi.length) {
@@ -741,7 +852,7 @@
         return crea('button', { type: 'button', class: 'cliente-voce' + (attivo ? ' attivo' : ''), 'aria-current': attivo ? 'true' : null,
           onclick: () => scegliCliente(c.id) },
           crea('span', { class: 'iniziale' }, iniziale(c.nome)),
-          crea('span', null, c.nome || 'Senza nome', crea('small', null, 'Settimana ' + (c.settimana || 1))),
+          crea('span', null, c.nome || 'Senza nome'),
           n ? crea('span', { class: 'conta', title: n + ' video da vedere' }, n) : null);
       }));
   }
@@ -750,6 +861,7 @@
     if (inModificaScheda && !confirm('Hai modifiche alla scheda non salvate. Vuoi lasciarle?')) return;
     inModificaScheda = false; bozzaScheda = null; bozze.clear(); inModifica.clear();
     clienteAttivo = id; contati.delete('chat-coach');
+    settimanaVista = (clienteSel() || {}).settimana || 1;
     try { localStorage.setItem('mcm-cliente-attivo', id); } catch (e) {}
     esercizi = []; videoPer = {}; messaggi = []; disegna();
     try { await caricaDatiCliente(); } catch (e) { errore(e, 'Caricamento cliente'); }
@@ -778,17 +890,28 @@
       return;
     }
     const attivo = document.activeElement, idAttivo = attivo && attivo.dataset && attivo.dataset.feedback;
+    // l'allenatore vede tutte le settimane programmate, anche quelle future
+    const inCorso = c.settimana || 1;
+    const elenco = settimaneDisponibili(inCorso, false);
+    if (!elenco.includes(settimanaVista)) settimanaVista = inCorso;
+    const esercizi = eserciziVista();   // da qui in giù: solo gli esercizi della settimana scelta
+    const nome = c.nome || 'il cliente';
+
     const testa = crea('div', { class: 'pannello-testa' },
-      crea('div', null, crea('p', { class: 'occhiello' }, 'Cliente · Progetto Autonomia'),
-        crea('h1', null, (c.nome || 'Cliente') + ', ', crea('em', null, 'settimana ' + (c.settimana || 1) + '.'))),
+      crea('div', null, crea('p', { class: 'occhiello' }, 'Cliente · Progetto Autonomia'), crea('h1', null, c.nome || 'Cliente')));
+    const testaSettimana = crea('div', { class: 'settimana-testa' },
+      crea('h2', { class: 'titolo-settimana' }, 'Settimana ', crea('em', null, settimanaVista + '.')),
       crea('div', { class: 'testa-azioni' },
         crea('div', { class: 'riepilogo', id: 'riepilogo-coach' }),
-        crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: apriEditor }, icona('matita'), esercizi.length ? 'Modifica scheda' : 'Crea scheda')));
-    const parti = [testa];
-    if (c.obiettivo) parti.push(crea('p', { class: 'obiettivo' }, 'Obiettivo: ', crea('mark', null, c.obiettivo)));
+        settimanaVista !== inCorso && esercizi.length
+          ? crea('button', { type: 'button', class: 'bottone piccolo', onclick: () => rendiInCorso(c, settimanaVista) }, 'Rendi settimana in corso') : null,
+        crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: apriEditor }, icona('matita'), esercizi.length ? 'Modifica settimana' : 'Crea scheda')));
+    const parti = [testa, barraSettimane(elenco, inCorso, true), testaSettimana];
+    if (settimanaVista > inCorso && esercizi.length)
+      parti.push(crea('p', { class: 'nascosta' }, nome + ' non vede ancora questa settimana: la vedrà quando la rendi settimana in corso.'));
 
     if (!esercizi.length) {
-      parti.push(crea('div', { class: 'vuoto' }, crea('strong', null, 'Nessun esercizio nella scheda.'), 'Premi "Crea scheda" per preparare la settimana di ' + (c.nome || 'questo cliente') + '.'));
+      parti.push(crea('div', { class: 'vuoto' }, crea('strong', null, 'Nessun esercizio in questa settimana.'), 'Premi "Crea scheda" per preparare la settimana ' + settimanaVista + ' di ' + nome + '.'));
     } else {
       const corpo = crea('tbody');
       esercizi.forEach((es, i) => {
@@ -840,18 +963,97 @@
       crea('span', { class: 'etichetta' }, caricati + ' di ' + esercizi.length + ' caricati'));
   }
 
-  /* ---------- editor della scheda ---------- */
+  /* ---------- settimane: nuova, in corso ---------- */
+  function nuovaSettimana() {
+    const c = clienteSel(); if (!c) return;
+    settimanaVista = Math.max(c.settimana || 1, ...esercizi.map(settimanaDi)) + 1;
+    apriEditor();
+  }
+  async function rendiInCorso(c, n) {
+    if (!confirm('Rendere la settimana ' + n + ' quella in corso? ' + (c.nome || 'Il cliente') + ' vedrà questa scheda.')) return;
+    try {
+      ok(await sb.from('profili').update({ settimana: n }).eq('id', c.id));
+      c.settimana = n;
+      avvisa('Ora ' + (c.nome || 'il cliente') + ' vede la settimana ' + n);
+      disegna();
+    } catch (e) { errore(e, 'Settimana in corso'); }
+  }
+
+  /* ---------- registrazione delle note audio (allenatore) ---------- */
+  let registrazione = null;   // { riga, rec, inizio, timer } mentre il microfono è acceso
+  async function registra(r) {
+    if (registrazione) return;
+    if (!navigator.mediaDevices || !window.MediaRecorder) { avvisa('Questo browser non può registrare audio'); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { avvisa('Serve il permesso di usare il microfono'); return; }
+    const formato = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(stream, formato ? { mimeType: formato } : undefined);
+    const pezzi = [];
+    rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
+    rec.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const durata = Math.min(MAX_AUDIO, (Date.now() - registrazione.inizio) / 1000);
+      clearInterval(registrazione.timer); registrazione = null;
+      if (pezzi.length) {
+        const tipo = (rec.mimeType || formato || 'audio/webm').split(';')[0];
+        const blob = new Blob(pezzi, { type: tipo });
+        if (r.audioNuovo) URL.revokeObjectURL(r.audioNuovo.url);
+        r.audioNuovo = { blob, tipo, durata, url: URL.createObjectURL(blob) };
+        r.audioTolto = false;
+      }
+      if (inModificaScheda) disegnaEditor();
+    };
+    registrazione = { riga: r, rec, inizio: Date.now(), timer: setInterval(() => {
+      const secondi = (Date.now() - registrazione.inizio) / 1000;
+      const el = $('tempo-registrazione'); if (el) el.textContent = formattaDurata(secondi) || '0:00';
+      if (secondi >= MAX_AUDIO) rec.stop();   // si ferma da sola a 2 minuti
+    }, 250) };
+    rec.start();
+    disegnaEditor();
+  }
+  function fermaRegistrazione() { if (registrazione && registrazione.rec.state !== 'inactive') registrazione.rec.stop(); }
+
+  // Il riquadro "Nota audio" di una riga dell'editor
+  function campoAudio(r) {
+    const parti = [crea('span', { class: 'titolo' }, 'Nota audio per il cliente (max 2 minuti)')];
+    if (registrazione && registrazione.riga === r) {
+      parti.push(crea('span', { class: 'registra-pallino', 'aria-hidden': 'true' }), crea('span', { id: 'tempo-registrazione' }, '0:00'),
+        crea('button', { type: 'button', class: 'bottone piccolo', onclick: fermaRegistrazione }, '■ Ferma'));
+    } else if (r.audioNuovo || (r.audio && !r.audioTolto)) {
+      parti.push(r.audioNuovo ? crea('audio', { controls: true, src: r.audioNuovo.url }) : lettoreNotaAudio(r.audio.percorso, r.audio.durata),
+        crea('button', { type: 'button', class: 'link-testo', disabled: !!registrazione, onclick: () => registra(r) }, 'Registra di nuovo'),
+        crea('button', { type: 'button', class: 'link-testo', onclick: () => {
+          if (r.audioNuovo) { URL.revokeObjectURL(r.audioNuovo.url); r.audioNuovo = null; }
+          r.audioTolto = true; disegnaEditor();
+        } }, 'Elimina'));
+    } else {
+      parti.push(crea('button', { type: 'button', class: 'bottone piccolo secondario', disabled: !!registrazione, onclick: () => registra(r) }, '● Registra nota audio'));
+    }
+    return crea('div', { class: 'editor-audio largo' }, parti);
+  }
+
+  /* ---------- editor della scheda (una settimana alla volta) ---------- */
+  const rigaVuota = () => ({ nome: '', nota: '', serie: '', recupero: '' });
   function apriEditor() {
     const c = clienteSel(); if (!c) return;
     bozzaScheda = {
-      settimana: c.settimana || 1, obiettivo: c.obiettivo || '',
-      righe: esercizi.map(e => ({ id: e.id, nome: e.nome, nota: e.nota, serie: e.serie, recupero: e.recupero })),
+      settimana: settimanaVista,
+      righe: eserciziVista().map(e => ({ id: e.id, nome: e.nome, nota: e.nota, serie: e.serie, recupero: e.recupero,
+        audio: e.nota_audio ? { percorso: e.nota_audio, durata: e.nota_audio_durata } : null })),
     };
-    if (!bozzaScheda.righe.length) bozzaScheda.righe.push({ nome: '', nota: '', serie: '', recupero: '' });
+    if (!bozzaScheda.righe.length) bozzaScheda.righe.push(rigaVuota());
     inModificaScheda = true;
     disegnaEditor();
   }
-  function chiudiEditor() { inModificaScheda = false; bozzaScheda = null; disegna(); }
+  function chiudiEditor() { fermaRegistrazione(); inModificaScheda = false; bozzaScheda = null; disegna(); }
+
+  // per una settimana nuova: riparte dagli esercizi della settimana prima (senza note audio)
+  function copiaSettimanaPrima() {
+    const b = bozzaScheda, prima = esercizi.filter(e => settimanaDi(e) === b.settimana - 1);
+    b.righe = prima.map(e => ({ nome: e.nome, nota: e.nota, serie: e.serie, recupero: e.recupero }));
+    disegnaEditor();
+  }
 
   function disegnaEditor(fuoco) {
     const c = clienteSel(), b = bozzaScheda, box = $('dettaglio-coach');
@@ -866,60 +1068,78 @@
         campo('Esercizio', r.nome, v => r.nome = v, { attr: { placeholder: 'es. Squat al muro', 'data-riga': i } }),
         campo('Serie × rip.', r.serie, v => r.serie = v, { attr: { placeholder: 'es. 3 × 10' } }),
         campo('Recupero', r.recupero, v => r.recupero = v, { attr: { placeholder: 'es. 60"' } }),
-        campo('Nota per il cliente', r.nota, v => r.nota = v, { largo: true, attr: { placeholder: 'es. Schiena appoggiata, ginocchia in linea con i piedi' } })),
+        campo('Nota scritta per il cliente', r.nota, v => r.nota = v, { largo: true, attr: { placeholder: 'es. Schiena appoggiata, ginocchia in linea con i piedi' } }),
+        campoAudio(r)),
       crea('div', { class: 'editor-tasti' },
         crea('button', { type: 'button', class: 'tasto', title: 'Sposta su', 'aria-label': 'Sposta su', disabled: i === 0,
           onclick: () => { [b.righe[i - 1], b.righe[i]] = [b.righe[i], b.righe[i - 1]]; disegnaEditor(); } }, '↑'),
         crea('button', { type: 'button', class: 'tasto', title: 'Sposta giù', 'aria-label': 'Sposta giù', disabled: i === b.righe.length - 1,
           onclick: () => { [b.righe[i + 1], b.righe[i]] = [b.righe[i], b.righe[i + 1]]; disegnaEditor(); } }, '↓'),
-        crea('button', { type: 'button', class: 'tasto elimina', title: 'Elimina', 'aria-label': 'Elimina esercizio',
+        crea('button', { type: 'button', class: 'tasto elimina', title: 'Elimina', 'aria-label': 'Elimina esercizio', disabled: registrazione && registrazione.riga === r,
           onclick: () => {
             if (r.id && videoPer[r.id] && !confirm('Questo esercizio ha un video caricato: eliminandolo si cancella anche il video. Continuare?')) return;
             b.righe.splice(i, 1); disegnaEditor();
           } }, '✕'))));
 
+    const settimanaNuova = !esercizi.some(e => settimanaDi(e) === b.settimana);
+    const puoCopiare = settimanaNuova && esercizi.some(e => settimanaDi(e) === b.settimana - 1);
     box.replaceChildren(crea('div', { class: 'editor' },
       crea('div', { class: 'pannello-testa' },
-        crea('div', null, crea('p', { class: 'occhiello' }, 'Modifica scheda'),
-          crea('h1', null, (c.nome || 'Cliente') + ', ', crea('em', null, 'la sua scheda.')))),
-      crea('div', { class: 'editor-generale' },
-        campo('Settimana', b.settimana, v => b.settimana = v, { attr: { type: 'number', min: 1, max: 520, inputmode: 'numeric' } }),
-        campo('Obiettivo', b.obiettivo, v => b.obiettivo = v, { attr: { placeholder: 'es. salire le scale senza fiatone' } })),
+        crea('div', null, crea('p', { class: 'occhiello' }, (settimanaNuova ? 'Nuova settimana · ' : 'Modifica scheda · ') + (c.nome || 'Cliente')),
+          crea('h1', null, 'Settimana ', crea('em', null, b.settimana + '.')))),
+      puoCopiare ? crea('button', { type: 'button', class: 'link-testo', style: 'justify-self:start', onclick: copiaSettimanaPrima },
+        'Parti dagli esercizi della settimana ' + (b.settimana - 1)) : null,
       crea('ol', { class: 'editor-righe' }, righe),
       crea('div', { class: 'editor-fondo' },
         crea('button', { type: 'button', class: 'bottone piccolo secondario',
-          onclick: () => { b.righe.push({ nome: '', nota: '', serie: '', recupero: '' }); disegnaEditor(b.righe.length - 1); } }, '+ Aggiungi esercizio'),
+          onclick: () => { b.righe.push(rigaVuota()); disegnaEditor(b.righe.length - 1); } }, '+ Aggiungi esercizio'),
         crea('div', { class: 'azioni' },
           crea('button', { type: 'button', class: 'link-testo', onclick: () => { if (confirm('Lasciare le modifiche senza salvarle?')) chiudiEditor(); } }, 'Annulla'),
-          crea('button', { type: 'button', class: 'bottone', id: 'salva-scheda', onclick: salvaScheda }, icona('spunta'), 'Salva scheda')))));
+          crea('button', { type: 'button', class: 'bottone', id: 'salva-scheda', disabled: !!registrazione, onclick: salvaScheda }, icona('spunta'), 'Salva settimana ' + b.settimana)))));
     if (fuoco != null) { const el = box.querySelector('[data-riga="' + fuoco + '"]'); if (el) el.focus(); }
   }
 
+  const estensioneAudio = tipo => ({ 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3' })[tipo] || 'webm';
+  const nomeFile = () => Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+
   async function salvaScheda() {
-    const c = clienteSel(), b = bozzaScheda;
+    if (registrazione) { avvisa('Ferma prima la registrazione'); return; }
+    const c = clienteSel(), b = bozzaScheda, settimana = b.settimana;
+    const haAudio = r => r.audioNuovo || (r.audio && !r.audioTolto);
     const righe = b.righe.map(r => ({ ...r, nome: (r.nome || '').trim(), nota: (r.nota || '').trim(), serie: (r.serie || '').trim(), recupero: (r.recupero || '').trim() }))
-      .filter(r => r.nome || r.serie || r.nota);
+      .filter(r => r.nome || r.serie || r.nota || haAudio(r));
     if (righe.some(r => !r.nome)) { avvisa('Ogni esercizio deve avere un nome'); return; }
-    const settimana = Math.max(1, parseInt(b.settimana, 10) || 1);
     const bottone = $('salva-scheda'); bottone.disabled = true;
+    const audioDaCancellare = [];   // file audio vecchi, si tolgono alla fine
     try {
-      // esercizi tolti: prima i loro file video, poi le righe (il video nel database si cancella da solo)
+      // esercizi tolti da questa settimana: prima i loro file, poi le righe (il video nel database si cancella da solo)
       const tenuti = new Set(righe.filter(r => r.id).map(r => r.id));
-      const tolti = esercizi.filter(e => !tenuti.has(e.id));
+      const tolti = esercizi.filter(e => settimanaDi(e) === settimana && !tenuti.has(e.id));
       if (tolti.length) {
         const file = tolti.map(e => videoPer[e.id] && videoPer[e.id].percorso).filter(Boolean);
         if (file.length) await sb.storage.from('video').remove(file);
+        audioDaCancellare.push(...tolti.map(e => e.nota_audio).filter(Boolean));
         ok(await sb.from('esercizi').delete().in('id', tolti.map(e => e.id)));
       }
       for (const [i, r] of righe.entries()) {
-        const riga = { nome: r.nome, nota: r.nota, serie: r.serie, recupero: r.recupero, ordine: i + 1 };
+        let nota_audio = r.audio ? r.audio.percorso : null, nota_audio_durata = r.audio ? r.audio.durata : null;
+        if (r.audio && (r.audioTolto || r.audioNuovo)) { audioDaCancellare.push(r.audio.percorso); nota_audio = nota_audio_durata = null; }
+        if (r.audioNuovo) {
+          // la cartella è l'id del cliente: così solo lui (e il suo allenatore) può ascoltarla
+          const percorso = c.id + '/' + nomeFile() + '.' + estensioneAudio(r.audioNuovo.tipo);
+          ok(await sb.storage.from('audio').upload(percorso, r.audioNuovo.blob, { contentType: r.audioNuovo.tipo }));
+          nota_audio = percorso; nota_audio_durata = Math.round(r.audioNuovo.durata);
+        }
+        const riga = { nome: r.nome, nota: r.nota, serie: r.serie, recupero: r.recupero, ordine: i + 1, settimana, nota_audio, nota_audio_durata };
         if (r.id) ok(await sb.from('esercizi').update(riga).eq('id', r.id));
         else ok(await sb.from('esercizi').insert({ ...riga, cliente_id: c.id }));
       }
-      ok(await sb.from('profili').update({ settimana, obiettivo: (b.obiettivo || '').trim() }).eq('id', c.id));
+      if (audioDaCancellare.length) sb.storage.from('audio').remove(audioDaCancellare).catch(() => {});
       inModificaScheda = false; bozzaScheda = null;
       await caricaClienti(); await caricaDatiCliente();
-      avvisa('Scheda salvata: ' + (c.nome || 'il cliente') + ' la vede già');
+      avvisa(settimana > (c.settimana || 1)
+        ? 'Settimana ' + settimana + ' salvata. ' + (c.nome || 'Il cliente') + ' la vedrà quando la rendi settimana in corso'
+        : 'Scheda salvata: ' + (c.nome || 'il cliente') + ' la vede già');
     } catch (e) {
       bottone.disabled = false;
       errore(e, 'Salvataggio scheda');
@@ -979,7 +1199,7 @@
       disegnaCoach();
       const c = clienteSel();
       $('chat-coach').hidden = !c;
-      if (c) disegnaChat($('chat-coach'), c.nome || 'Cliente', 'Cliente · Settimana ' + (c.settimana || 1));
+      if (c) disegnaChat($('chat-coach'), c.nome || 'Cliente', 'Cliente');
     } else {
       disegnaCliente();
       disegnaChat($('chat-cliente'), nomeAllenatore(), 'Il tuo allenatore');
