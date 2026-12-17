@@ -402,6 +402,65 @@
       .sessione-azioni { width: 100%; }
     }
 
+    /* ====== COLORI DELLE SESSIONI ====== */
+    .sessione { border-left: 5px solid var(--sess, var(--colore-principale)); }
+    .sessione-testa { border-bottom-color: var(--sess, var(--colore-principale)); }
+    .sessione-num { background: var(--sess, var(--colore-principale)); color: var(--sess-testo, var(--su-verde)); }
+    .appunti { border-color: var(--sess, var(--colore-principale)); }
+    .editor h1 { display: flex; align-items: center; gap: 12px; }
+    .editor h1 em { color: var(--sess, var(--colore-principale)); }
+    .editor h1 .sessione-num { width: 42px; height: 42px; font-size: 1.3rem; }
+    .colore-sessione { margin-bottom: 18px; }
+    .colori { display: flex; gap: 10px; flex-wrap: wrap; }
+    .campione { width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; outline: 2px solid transparent; cursor: pointer; padding: 0; }
+    .campione.scelto { border-color: var(--sfondo); outline-color: var(--testo); }
+
+    /* ====== NOVITÀ IN ALTO ====== */
+    .novita { margin-bottom: 22px; padding: 16px 18px; border-radius: 10px; border: 1px solid rgba(255, 138, 31, .55); background: rgba(255, 138, 31, .09); }
+    .novita[hidden] { display: none; }
+    .novita-testa { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 10px; }
+    .novita-testa strong { font-weight: 500; }
+    .novita-testa strong::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ff8a1f; margin-right: 9px; vertical-align: 1px; }
+    .novita-lista { list-style: none; display: grid; gap: 10px; }
+    .novita-voce { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 12px; border-radius: 8px; background: var(--superficie); }
+    .novita-corpo { display: grid; gap: 6px; min-width: 0; }
+    .novita-corpo .chi { font-size: .9rem; }
+    .novita-corpo .chi strong { font-weight: 500; }
+    .novita-testo { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95rem; }
+    .novita-azioni { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .iniziale.arancio { background: #ff8a1f; color: #1b1206; }
+    body[data-vista="cliente"] .novita-voce { background: #fff; }
+    @media (max-width: 700px) {
+      .novita { padding: 14px; }
+      .novita-voce { grid-template-columns: auto 1fr; }
+      .novita-azioni { grid-column: 2; justify-content: flex-start; }
+    }
+    .etichetta-nuovo { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #ff8a1f; color: #1b1206; font-size: .72rem; font-weight: 500; }
+    @keyframes lampeggia { 0%, 100% { background: transparent; } 30% { background: rgba(255, 138, 31, .22); } }
+    tr.lampeggia td { animation: lampeggia 1.8s ease 2; }
+
+    /* ====== NOTA DEL CLIENTE SUL VIDEO ====== */
+    .nota-cliente { display: grid; gap: 6px; margin-top: 10px; max-width: 320px; }
+    .nota-cliente textarea { width: 100%; min-height: 54px; resize: vertical; padding: 9px 11px; border-radius: 6px; border: 1px solid var(--linea);
+      background: var(--sfondo); color: var(--testo); font: inherit; font-size: .88rem; line-height: 1.4; }
+    .nota-cliente textarea:focus { outline: none; border-color: var(--colore-principale); }
+    .nota-cliente p, .nota-del-cliente p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .88rem; }
+    .nota-cliente .link-testo { justify-self: start; }
+    .nota-del-cliente { margin-top: 4px; padding: 8px 10px; border-left: 3px solid #ff8a1f; background: rgba(255, 138, 31, .08); border-radius: 0 6px 6px 0; max-width: 260px; }
+
+    /* ====== CARICAMENTO VIDEO ====== */
+    .avanzamento { display: grid; gap: 6px; min-width: 180px; max-width: 260px; }
+    .avanzamento progress { width: 100%; height: 8px; accent-color: var(--colore-principale); }
+    .avanza-testo { font-size: .88rem; }
+
+    /* ====== "STA SCRIVENDO…" ====== */
+    .msg.scrive .fumetto { padding: 12px 14px; }
+    .puntini { display: inline-flex; gap: 5px; align-items: center; height: 10px; }
+    .puntini i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .35; animation: puntino 1.2s infinite ease-in-out; }
+    .puntini i:nth-child(2) { animation-delay: .15s; }
+    .puntini i:nth-child(3) { animation-delay: .3s; }
+    @keyframes puntino { 0%, 60%, 100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-4px); opacity: 1; } }
+
     /* ====== ATTESA DEL LETTORE ====== */
     .lettore-corpo { position: relative; }
     .lettore-attesa { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; color: #FEFEFE;
@@ -509,6 +568,7 @@
     <!-- ================= 2. VISTA CLIENTE ================= -->
     <section class="cruscotto" id="vista-cliente" hidden aria-label="La tua area">
       <div class="pannello">
+        <section class="novita" id="cli-novita" hidden aria-label="Commenti nuovi del coach"></section>
         <div class="pannello-testa">
           <div>
             <p class="occhiello" id="cli-occhiello"></p>
@@ -526,6 +586,7 @@
     <!-- ================= 3. VISTA ALLENATORE ================= -->
     <section class="cruscotto" id="vista-coach" hidden aria-label="Area allenatore">
       <div class="pannello">
+        <section class="novita" id="coach-novita" hidden aria-label="Video da vedere"></section>
         <div class="coach-griglia">
           <nav class="clienti-lista" id="lista-clienti" aria-label="I tuoi clienti"></nav>
           <div class="dettaglio" id="dettaglio-coach"></div>
@@ -698,6 +759,8 @@
     console.error(cosa, e);
     // manca l'aggiornamento del database (supabase/03-settimane-audio.sql): lo diciamo chiaramente
     // (le cartelle audio e settimane ci sono già: se manca una cartella ora è quella degli esempi)
+    if (e && /colore|nota_cliente|commento_letto/i.test(e.message || ''))
+      return avvisa('Manca l\'aggiornamento su Supabase: esegui supabase/08-colori-note-letto.sql');
     if (e && /sessioni|sessione_id|'link' column|column "?link/i.test(e.message || ''))
       return avvisa('Manca l\'aggiornamento su Supabase: esegui supabase/07-sessioni-link.sql');
     if (e && /esempi|esempio|bucket not found/i.test(e.message || ''))
@@ -750,7 +813,8 @@
 
   function esci() {
     if (canale) { sb.removeChannel(canale); canale = null; }
-    clearTimeout(timerControllo);
+    if (canaleScrive) { try { sb.removeChannel(canaleScrive); } catch (e) {} canaleScrive = null; }
+    clearTimeout(timerControllo); novitaCoach = [];
     io = allenatore = clienteAttivo = null; clienti = []; esercizi = []; videoPer = {}; sessioni = []; resocontoSessione = {}; messaggi = [];
     fermaRegistrazione(); settimanaVista = null;
     inModificaScheda = false; bozze.clear(); inModifica.clear(); contati.clear();
@@ -793,9 +857,20 @@
     await contaDaVedere();
   }
   async function contaDaVedere() {
-    const righe = ok(await sb.from('video').select('cliente_id').eq('stato', 'da-vedere'));
+    // con la nota del cliente (SQL 08); se la colonna non c'è ancora, senza
+    let risposta = await sb.from('video').select('id, cliente_id, esercizio_id, caricato_il, commentato_il, nota_cliente, nota_cliente_il').eq('stato', 'da-vedere').order('caricato_il');
+    if (risposta.error) risposta = await sb.from('video').select('id, cliente_id, esercizio_id, caricato_il, commentato_il').eq('stato', 'da-vedere').order('caricato_il');
+    const righe = ok(risposta);
     daVederePer = {};
     for (const r of righe) daVederePer[r.cliente_id] = (daVederePer[r.cliente_id] || 0) + 1;
+    // nome e settimana degli esercizi (chiesti una volta sola)
+    const mancano = [...new Set(righe.map(r => r.esercizio_id).filter(id => !eserciziNoti.has(id)))];
+    if (mancano.length) {
+      const { data } = await sb.from('esercizi').select('id, nome, settimana').in('id', mancano);
+      for (const e of data || []) eserciziNoti.set(e.id, e);
+    }
+    novitaCoach = righe.filter(r => eserciziNoti.has(r.esercizio_id)).map(v => ({ v, es: eserciziNoti.get(v.esercizio_id) }))
+      .sort((a, b) => new Date(b.v.nota_cliente_il || b.v.caricato_il) - new Date(a.v.nota_cliente_il || a.v.caricato_il));
   }
   async function caricaDatiCliente() {
     if (!clienteAttivo) { esercizi = []; sessioni = []; videoPer = {}; messaggi = []; disegna(); return; }
@@ -889,8 +964,9 @@
         ultimoControllo = Date.now();
         try {
           // controlla anche gli esercizi: così la scheda pubblicata dall'allenatore compare da sola
-          const firma = () => messaggi.length + '|' + JSON.stringify(Object.values(videoPer).map(v => v.id + v.stato + v.caricato_il + v.commentato_il + v.commento_audio)) + '|' + JSON.stringify(daVederePer)
-            + '|' + JSON.stringify(resocontoSessione) + '|' + io.settimana + '|' + JSON.stringify(sessioni.map(s => [s.id, s.settimana, s.ordine, s.nome]))
+          const firma = () => messaggi.length + '|' + JSON.stringify(Object.values(videoPer).map(v => v.id + v.stato + v.caricato_il + v.commentato_il + v.commento_audio + v.nota_cliente + v.commento_letto_il)) + '|' + JSON.stringify(daVederePer)
+            + '|' + novitaCoach.map(x => x.v.id + x.v.nota_cliente).join()
+            + '|' + JSON.stringify(resocontoSessione) + '|' + io.settimana + '|' + JSON.stringify(sessioni.map(s => [s.id, s.settimana, s.ordine, s.nome, s.colore]))
             + '|' + JSON.stringify(esercizi.map(e => [e.id, e.settimana, e.sessione_id, e.ordine, e.nome, e.nota, e.serie, e.recupero, e.nota_audio, e.esempio, e.link]));
           const prima = firma();
           await Promise.all([ricaricaMessaggi(), ricaricaVideo(), !inModificaScheda && ricaricaEsercizi(), io.ruolo === 'coach' && ricaricaResoconti(), io.ruolo === 'coach' && contaDaVedere()]);
@@ -909,7 +985,7 @@
   });
 
   /* ===================== VIDEO ===================== */
-  const inCaricamento = new Set();
+  const inCaricamento = new Map();   // esercizio_id → { fase: 'prepara' | 'invia', p: da 0 a 1 }
   const leggiDurata = file => new Promise(fine => {
     const v = document.createElement('video'), url = URL.createObjectURL(file);
     const chiudi = d => { clearTimeout(t); URL.revokeObjectURL(url); fine(d); };
@@ -924,31 +1000,190 @@
     const est = (file.name.split('.').pop() || '').toLowerCase();
     return { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', '3gp': 'video/3gpp' }[est] || '';
   };
+  const SOGLIA_LEGGERO = 12 * 1024 * 1024;    // sopra i 12 MB il sito prova ad alleggerire il video prima di inviarlo
+  const MAX_ORIGINALE = 600 * 1024 * 1024;    // oltre non ci si prova nemmeno
 
-  /* Copertina dei video di esempio */
-  async function caricaVideo(es, file) {
-    if (!file) return;
-    const tipo = tipoVideo(file);
-    if (!['video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp'].includes(tipo)) { avvisa('Scegli un video .mp4 o .mov'); return; }
-    if (file.size > MAX_VIDEO) { avvisa('Video troppo pesante (' + formattaPeso(file.size) + '): massimo 50 MB. Registra in 1080p e una clip più breve.'); return; }
-    inCaricamento.add(es.id); disegna();
+  // Aggiorna solo la barra (senza ridisegnare la pagina)
+  function mostraAvanzamento(id) {
+    const st = inCaricamento.get(id), el = document.querySelector('[data-avanza="' + id + '"]');
+    if (!st || !el) return;
+    el.querySelector('progress').value = st.p;
+    el.querySelector('.avanza-testo').textContent = testoAvanzamento(st);
+  }
+  const testoAvanzamento = st => (st.fase === 'prepara' ? 'Alleggerisco il video… ' : 'Invio al coach… ') + Math.round(st.p * 100) + '%';
+  // Riquadro con la barra, nella cella del video
+  const barraAvanzamento = id => {
+    const st = inCaricamento.get(id);
+    return crea('div', { class: 'avanzamento', 'data-avanza': id },
+      crea('progress', { max: 1, value: st.p }),
+      crea('span', { class: 'avanza-testo' }, testoAvanzamento(st)),
+      crea('small', { class: 'meta' }, 'Tieni aperta questa pagina'));
+  };
+  window.addEventListener('beforeunload', e => { if (inCaricamento.size) { e.preventDefault(); e.returnValue = ''; } });
+
+  // Alleggerisce il video (circa 720p): lo riproduce di nascosto e lo registra. Ci mette quanto dura il video.
+  // Se qualcosa non va si lancia un errore e si invia l'originale.
+  async function alleggerisci(file, progresso) {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('alleggerimento non supportato');
+    const formato = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      .find(t => MediaRecorder.isTypeSupported(t));
+    if (!formato) throw new Error('nessun formato');
+    const url = URL.createObjectURL(file), v = document.createElement('video');
+    v.src = url; v.playsInline = true; v.preload = 'auto';
+    // deve stare nella pagina (anche se invisibile), altrimenti l'iPhone non lo disegna
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.append(v);
+    let audio = null, rec = null, timer;
     try {
-      const durata = await leggiDurata(file);
-      const estensione = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp' }[tipo];
+      await new Promise((ok, ko) => { v.onloadedmetadata = ok; v.onerror = () => ko(new Error('video illeggibile')); setTimeout(() => ko(new Error('apertura lenta')), 15000); });
+      const durata = v.duration;
+      if (!isFinite(durata) || durata <= 0 || !v.videoWidth) throw new Error('durata sconosciuta');
+      const scala = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+      const tela = document.createElement('canvas');
+      tela.width = Math.round(v.videoWidth * scala / 2) * 2; tela.height = Math.round(v.videoHeight * scala / 2) * 2;
+      const ctx = tela.getContext('2d'), flusso = tela.captureStream(30);
+      try {   // l'audio passa dal video al registratore senza uscire dalle casse
+        audio = new (window.AudioContext || window.webkitAudioContext)();
+        const dest = audio.createMediaStreamDestination();
+        audio.createMediaElementSource(v).connect(dest);
+        dest.stream.getAudioTracks().forEach(t => flusso.addTrack(t));
+      } catch (e) { audio = null; }
+      rec = new MediaRecorder(flusso, { mimeType: formato, videoBitsPerSecond: 1800000, audioBitsPerSecond: 96000 });
+      const pezzi = []; rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
+      const fermato = new Promise(ok => { rec.onstop = ok; });
+      if (audio && audio.state === 'suspended') await audio.resume().catch(() => {});
+      ctx.drawImage(v, 0, 0, tela.width, tela.height);
+      rec.start(1000);
+      await v.play().catch(() => { v.muted = true; return v.play(); });   // se il telefono blocca l'audio: senza audio
+      await new Promise((fatto, ko) => {
+        let chiuso = false;
+        const fine = () => { if (!chiuso) { chiuso = true; fatto(); } };
+        v.onended = fine;
+        timer = setTimeout(() => { chiuso = true; ko(new Error('troppo lento')); }, (durata * 1.6 + 20) * 1000);
+        const fotogramma = () => {
+          if (chiuso) return;
+          ctx.drawImage(v, 0, 0, tela.width, tela.height);
+          progresso(Math.min(1, v.currentTime / durata));
+          if (v.ended || v.currentTime >= durata - 0.05) return fine();
+          if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(fotogramma); else requestAnimationFrame(fotogramma);
+        };
+        fotogramma();
+      });
+      rec.stop(); await fermato;
+      const mime = formato.split(';')[0];
+      return { blob: new Blob(pezzi, { type: mime }), mime, durata };
+    } finally {
+      clearTimeout(timer);
+      if (rec && rec.state !== 'inactive') rec.stop();
+      v.pause(); v.remove(); URL.revokeObjectURL(url);
+      if (audio) audio.close().catch(() => {});
+    }
+  }
+
+  // Invia un file allo storage con la barra di avanzamento; se la rete cade riprova da solo (fino a 3 volte)
+  async function inviaFile(cartella, percorso, blob, tipo, progresso) {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw new Error('Sessione scaduta: esci e rientra');
+    const url = SUPABASE_URL + '/storage/v1/object/' + cartella + '/' + percorso.split('/').map(encodeURIComponent).join('/');
+    for (let tentativo = 1; ; tentativo++) {
+      try {
+        return await new Promise((fatto, ko) => {
+          const x = new XMLHttpRequest();
+          x.open('POST', url);
+          x.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
+          x.setRequestHeader('apikey', SUPABASE_CHIAVE);
+          x.setRequestHeader('Content-Type', tipo);
+          x.setRequestHeader('x-upsert', 'true');
+          x.upload.onprogress = e => { if (e.lengthComputable) progresso(e.loaded / e.total); };
+          x.onload = () => {
+            if (x.status < 300) return fatto();
+            let messaggio = 'errore ' + x.status; try { messaggio = JSON.parse(x.responseText).message || messaggio; } catch (e) {}
+            ko(new Error(messaggio));
+          };
+          x.onerror = x.ontimeout = () => ko(Object.assign(new Error('rete'), { rete: true }));
+          x.send(blob);
+        });
+      } catch (e) {
+        if (!e.rete || tentativo >= 3) throw e;
+        progresso(0);
+        await new Promise(r => setTimeout(r, 2000 * tentativo));   // la rete è caduta: riprova
+      }
+    }
+  }
+
+  async function caricaVideo(es, scelto) {
+    if (!scelto || inCaricamento.has(es.id)) return;
+    const tipoScelto = tipoVideo(scelto);
+    if (!['video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp'].includes(tipoScelto)) { avvisa('Scegli un video .mp4 o .mov'); return; }
+    if (scelto.size > MAX_ORIGINALE) { avvisa('Video troppo lungo (' + formattaPeso(scelto.size) + '): registra una clip più breve'); return; }
+    const stato = { fase: scelto.size > SOGLIA_LEGGERO ? 'prepara' : 'invia', p: 0 };
+    inCaricamento.set(es.id, stato); disegna();
+    const avanza = (fase, p) => { const cambia = stato.fase !== fase; stato.fase = fase; stato.p = p; if (cambia) disegna(); else mostraAvanzamento(es.id); };
+    try {
+      let file = scelto, tipo = tipoScelto, durata = 0;
+      // 1) video pesante: si alleggerisce (se il telefono ci riesce), così si invia molto prima
+      if (scelto.size > SOGLIA_LEGGERO) {
+        try {
+          const leggero = await alleggerisci(scelto, p => avanza('prepara', p));
+          if (leggero.blob.size > 50000 && leggero.blob.size < scelto.size * 0.9) { file = leggero.blob; tipo = leggero.mime; durata = leggero.durata; }
+        } catch (e) { console.warn('alleggerimento non riuscito, invio l\'originale', e); }
+      }
+      if (file.size > MAX_VIDEO) throw Object.assign(new Error('troppo pesante'), { pesante: true });
+      if (!durata) durata = await leggiDurata(file);
+      // 2) invio con la barra
+      avanza('invia', 0);
+      const estensione = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp' }[tipo] || 'mp4';
       const percorso = io.id + '/' + es.id + '-' + Date.now() + '.' + estensione;
-      ok(await sb.storage.from('video').upload(percorso, file, { contentType: tipo }));
+      await inviaFile('video', percorso, file, tipo, p => avanza('invia', p));
       const vecchio = videoPer[es.id];
       ok(await sb.from('video').upsert({
-        esercizio_id: es.id, cliente_id: io.id, percorso, nome_file: file.name, peso: file.size, durata,
+        esercizio_id: es.id, cliente_id: io.id, percorso, nome_file: scelto.name, peso: file.size, durata,
         stato: 'da-vedere', commento: '', commentato_il: null, caricato_il: new Date().toISOString(),
       }, { onConflict: 'esercizio_id' }));
       if (vecchio && vecchio.percorso !== percorso) sb.storage.from('video').remove([vecchio.percorso]).catch(() => {});
       await sb.from('messaggi').insert({ cliente_id: io.id, tipo: 'evento', testo: io.nome + ' ha caricato il video: ' + es.nome });
       avvisa('Video inviato al tuo allenatore');
-    } catch (e) { errore(e, 'Caricamento video'); }
+    } catch (e) {
+      if (e.pesante) avvisa('Video troppo pesante (' + formattaPeso(scelto.size) + '): massimo 50 MB. Registra in 1080p e una clip più breve.');
+      else errore(e, 'Caricamento video');
+    }
     inCaricamento.delete(es.id);
     await ricaricaVideo().catch(() => {}); await ricaricaMessaggi().catch(() => {});
     disegna();
+  }
+
+  /* ---------- nota del cliente sotto il suo video ---------- */
+  const bozzeNota = new Map(), notaInModifica = new Set();
+  // video "nuovo" = caricato dopo l'ultimo commento del coach (o mai commentato)
+  const videoNuovo = v => !v.commentato_il || new Date(v.caricato_il) > new Date(v.commentato_il);
+  function campoNotaCliente(es, v) {
+    if (v.nota_cliente && !notaInModifica.has(es.id))
+      return crea('div', { class: 'nota-cliente' },
+        crea('span', { class: 'meta' }, 'La tua nota per il coach'),
+        crea('p', null, v.nota_cliente),
+        crea('button', { type: 'button', class: 'link-testo', onclick: () => { notaInModifica.add(es.id); bozzeNota.set(es.id, v.nota_cliente); disegna(); } }, 'Modifica'));
+    const area = crea('textarea', { rows: 2, 'data-nota': es.id, maxlength: 1000, 'aria-label': 'Nota per il coach su ' + es.nome,
+      placeholder: 'Scrivi una nota al coach (facoltativa): es. sento fastidio al ginocchio' });
+    area.value = bozzeNota.get(es.id) || '';
+    area.addEventListener('input', () => bozzeNota.set(es.id, area.value));
+    return crea('div', { class: 'nota-cliente' }, area,
+      crea('div', { class: 'azioni' },
+        crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => salvaNotaCliente(es, v) }, 'Invia nota'),
+        notaInModifica.has(es.id) ? crea('button', { type: 'button', class: 'link-testo', onclick: () => { notaInModifica.delete(es.id); bozzeNota.delete(es.id); disegna(); } }, 'Annulla') : null));
+  }
+  async function salvaNotaCliente(es, v) {
+    const testo = (bozzeNota.get(es.id) || '').trim();
+    if (testo === (v.nota_cliente || '')) { notaInModifica.delete(es.id); disegna(); return; }
+    const cambio = { nota_cliente: testo || null, nota_cliente_il: testo ? new Date().toISOString() : null };
+    if (testo && v.stato === 'visto') cambio.stato = 'da-vedere';   // il coach deve leggerla: torna tra i video da vedere
+    try {
+      ok(await sb.from('video').update(cambio).eq('id', v.id));
+      if (testo) await sb.from('messaggi').insert({ cliente_id: io.id, tipo: 'evento', testo: io.nome + ' ha scritto una nota sul video: ' + es.nome });
+      bozzeNota.delete(es.id); notaInModifica.delete(es.id);
+      await Promise.all([ricaricaVideo(), ricaricaMessaggi()]);
+      disegna();
+      avvisa(testo ? 'Nota inviata al coach' : 'Nota tolta');
+    } catch (e) { errore(e, 'Nota'); }
   }
 
   const lettore = $('lettore'), video = $('lettore-video');
@@ -1069,6 +1304,161 @@
       img, crea('span', { class: 'miniatura-etichetta' }, icona('play'), 'Guarda come si fa'));
   }
 
+  /* ===================== NOVITÀ IN ALTO =====================
+     Cliente: i commenti del coach non ancora segnati come "letti".
+     Coach: i video da vedere di tutti i clienti (con chi li ha caricati). */
+  const commentoDaLeggere = v => v.stato === 'visto' && !!(v.commento || v.commento_audio) && !videoNuovo(v)
+    && !(v.commento_letto_il && new Date(v.commento_letto_il) >= new Date(v.commentato_il));
+  // "Mese 2 · Sett. 3 · Sessione 1"
+  function doveEsercizio(es) {
+    const n = settimanaDi(es), s = sessioni.find(x => x.id === es.sessione_id);
+    const i = s ? sessioniDella(n).indexOf(s) : -1;
+    return 'Mese ' + meseDi(n) + ' · Sett. ' + settimanaNelMese(n) + (i >= 0 ? ' · Sessione ' + (i + 1) : '');
+  }
+  // porta alla settimana dell'esercizio e lo evidenzia
+  function vaiAEsercizio(id, settimana) {
+    settimanaVista = settimana; disegna();
+    requestAnimationFrame(() => {
+      const riga = document.querySelector('[data-es="' + id + '"]'); if (!riga) return;
+      riga.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      riga.classList.remove('lampeggia'); void riga.offsetWidth; riga.classList.add('lampeggia');
+    });
+  }
+  async function segnaLetti(video) {
+    const ora = new Date().toISOString(), prima = video.map(v => [v, v.commento_letto_il]);
+    video.forEach(v => { v.commento_letto_il = ora; }); disegna();
+    try { ok(await sb.from('video').update({ commento_letto_il: ora }).in('id', video.map(v => v.id))); }
+    catch (e) { prima.forEach(([v, x]) => { v.commento_letto_il = x; }); disegna(); errore(e, 'Segna come letto'); }
+  }
+  function disegnaNovitaCliente() {
+    const box = $('cli-novita');
+    const lista = esercizi.map(es => ({ es, v: videoPer[es.id] })).filter(x => x.v && commentoDaLeggere(x.v))
+      .sort((a, b) => new Date(b.v.commentato_il) - new Date(a.v.commentato_il));
+    box.hidden = !lista.length;
+    if (!lista.length) { box.replaceChildren(); return; }
+    const meseOra = meseDi(io.settimana || 1);
+    box.replaceChildren(
+      crea('div', { class: 'novita-testa' },
+        crea('strong', null, (lista.length === 1 ? '1 commento nuovo' : lista.length + ' commenti nuovi') + ' da ' + nomeAllenatore()),
+        lista.length > 1 ? crea('button', { type: 'button', class: 'link-testo', onclick: () => segnaLetti(lista.map(x => x.v)) }, 'Segna tutti come letti') : null),
+      crea('ul', { class: 'novita-lista' }, lista.map(({ es, v }) => crea('li', { class: 'novita-voce' },
+        crea('span', { class: 'iniziale', 'aria-hidden': 'true' }, iniziale(nomeAllenatore())),
+        crea('div', { class: 'novita-corpo' },
+          crea('p', { class: 'chi' }, crea('strong', null, es.nome), ' · ' + doveEsercizio(es) + ' · ' + formattaOra(v.commentato_il)),
+          v.commento ? crea('p', { class: 'novita-testo' }, v.commento) : null,
+          v.commento_audio ? lettoreNotaAudio(v.commento_audio, v.commento_audio_durata, 'Commento audio') : null),
+        crea('div', { class: 'novita-azioni' },
+          meseDi(settimanaDi(es)) === meseOra ? crea('button', { type: 'button', class: 'link-testo', onclick: () => vaiAEsercizio(es.id, settimanaDi(es)) }, 'Vedi esercizio') : null,
+          crea('button', { type: 'button', class: 'bottone piccolo', onclick: () => segnaLetti([v]) }, icona('spunta'), 'Letto'))))));
+  }
+
+  let novitaCoach = [];            // [{ v, es }] video da vedere di tutti i clienti
+  let novitaTutte = false;         // mostra l'elenco completo
+  const eserciziNoti = new Map();  // esercizio_id → { nome, settimana } (per non richiederli ogni volta)
+  function disegnaNovitaCoach() {
+    const box = $('coach-novita');
+    const lista = novitaCoach.filter(x => clienti.some(c => c.id === x.v.cliente_id));
+    box.hidden = !lista.length;
+    if (!lista.length) { box.replaceChildren(); return; }
+    const visibili = novitaTutte ? lista : lista.slice(0, 4);
+    box.replaceChildren(
+      crea('div', { class: 'novita-testa' },
+        crea('strong', null, lista.length === 1 ? '1 video da vedere' : lista.length + ' video da vedere'),
+        lista.length > 4 ? crea('button', { type: 'button', class: 'link-testo', onclick: () => { novitaTutte = !novitaTutte; disegna(); } }, novitaTutte ? 'Mostra meno' : 'Mostra tutti') : null),
+      crea('ul', { class: 'novita-lista' }, visibili.map(({ v, es }) => {
+        const c = clienti.find(x => x.id === v.cliente_id), nome = (c && c.nome) || 'Cliente', soloNota = !videoNuovo(v);
+        return crea('li', { class: 'novita-voce' },
+          crea('span', { class: 'iniziale arancio', 'aria-hidden': 'true' }, iniziale(nome)),
+          crea('div', { class: 'novita-corpo' },
+            crea('p', { class: 'chi' }, crea('strong', null, nome), soloNota ? ' ha scritto una nota su ' : ' ha caricato ', crea('strong', null, es.nome)),
+            crea('p', { class: 'meta' }, 'Mese ' + meseDi(es.settimana || 1) + ' · Sett. ' + settimanaNelMese(es.settimana || 1) + ' · ' + formattaOra(soloNota && v.nota_cliente_il ? v.nota_cliente_il : v.caricato_il)),
+            v.nota_cliente ? crea('p', { class: 'novita-testo' }, '“' + v.nota_cliente + '”') : null),
+          crea('div', { class: 'novita-azioni' },
+            crea('button', { type: 'button', class: 'bottone piccolo', onclick: () => apriNovita(v, es) }, 'Apri')));
+      })));
+  }
+  async function apriNovita(v, es) {
+    if (clienteAttivo !== v.cliente_id) {
+      await scegliCliente(v.cliente_id);
+      if (clienteAttivo !== v.cliente_id) return;   // l'allenatore ha scelto di restare nell'editor
+    } else if (inModificaScheda) return avvisa('Prima salva o annulla la sessione che stai modificando');
+    vaiAEsercizio(v.esercizio_id, es.settimana || 1);
+  }
+
+  /* ===================== COLORI DELLE SESSIONI ===================== */
+  const COLORI = { verde: '#74cb1a', blu: '#3b82f6', viola: '#8b5cf6', rosa: '#ec4899', arancio: '#f97316', giallo: '#eab308', azzurro: '#06b6d4', rosso: '#ef4444' };
+  const COLORI_CHIARI = ['verde', 'giallo', 'azzurro', 'arancio'];   // su questi il numero va scuro
+  const stileColore = nome => {
+    const k = COLORI[nome] ? nome : 'verde';
+    return '--sess:' + COLORI[k] + ';--sess-testo:' + (COLORI_CHIARI.includes(k) ? '#1b252e' : '#fff');
+  };
+  // il primo colore non ancora usato nella settimana (per le sessioni nuove)
+  const coloreLibero = settimana => {
+    const usati = new Set(sessioni.filter(s => s.settimana === settimana).map(s => s.colore || 'verde'));
+    return Object.keys(COLORI).find(k => !usati.has(k)) || 'verde';
+  };
+  function sceltaColore(b) {
+    const gruppo = crea('div', { class: 'colori', role: 'radiogroup', 'aria-label': 'Colore della sessione' },
+      Object.keys(COLORI).map(k => {
+        const tasto = crea('button', { type: 'button', role: 'radio', class: 'campione' + (b.colore === k ? ' scelto' : ''), title: k, 'aria-label': k,
+          'aria-checked': b.colore === k ? 'true' : 'false', style: 'background:' + COLORI[k],
+          onclick: () => {
+            b.colore = k;
+            gruppo.querySelectorAll('.campione').forEach(x => { const si = x === tasto; x.classList.toggle('scelto', si); x.setAttribute('aria-checked', si ? 'true' : 'false'); });
+            const anteprima = document.querySelector('.editor h1'); if (anteprima) anteprima.setAttribute('style', stileColore(k));
+          } });
+        return tasto;
+      }));
+    return crea('div', { class: 'campo colore-sessione' }, crea('span', null, 'Colore della sessione'), gruppo);
+  }
+
+  /* ===================== "STA SCRIVENDO…" NELLA CHAT =====================
+     Usa il canale dal vivo di Supabase (nessuna tabella): chi scrive manda un segnale, l'altro vede i tre puntini. */
+  let canaleScrive = null, ultimoSegnale = 0, altroScriveFino = 0, timerScrive;
+  function collegaScrive() {
+    const cid = clienteAttivo;
+    if (canaleScrive && canaleScrive.cliente === cid) return;
+    if (canaleScrive) { try { sb.removeChannel(canaleScrive); } catch (e) {} canaleScrive = null; }
+    altroScriveFino = 0;
+    if (!cid || !io) return;
+    try {
+      canaleScrive = sb.channel('scrive-' + cid, { config: { broadcast: { self: false } } })
+        .on('broadcast', { event: 'scrive' }, ({ payload }) => {
+          if (!payload || payload.da === io.id || clienteAttivo !== cid) return;
+          altroScriveFino = payload.fermo ? 0 : Date.now() + 4500;
+          mostraScrive();
+        })
+        .subscribe();
+      canaleScrive.cliente = cid;
+    } catch (e) { console.warn('"sta scrivendo" non disponibile', e); canaleScrive = null; }
+  }
+  // mando il segnale al massimo ogni 1,5 secondi; "fermo" = ho inviato o cancellato tutto
+  function segnalaScrittura(fermo) {
+    if (!canaleScrive) return;
+    const ora = Date.now();
+    if (!fermo && ora - ultimoSegnale < 1500) return;
+    ultimoSegnale = fermo ? 0 : ora;
+    try { Promise.resolve(canaleScrive.send({ type: 'broadcast', event: 'scrive', payload: { da: io.id, fermo: !!fermo } })).catch(() => {}); } catch (e) {}
+  }
+  function mostraScrive() {
+    clearTimeout(timerScrive);
+    const box = $(io && io.ruolo === 'coach' ? 'chat-coach' : 'chat-cliente'), lista = box && box.querySelector('.messaggi');
+    if (!lista) return;
+    let bolla = lista.querySelector('.scrive');
+    const attivo = Date.now() < altroScriveFino;
+    if (!attivo) { if (bolla) bolla.remove(); return; }
+    if (!bolla) {
+      const vicino = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80;
+      const chi = io.ruolo === 'coach' ? ((clienteSel() || {}).nome || 'Il cliente') : nomeAllenatore();
+      bolla = crea('li', { class: 'msg scrive', 'aria-label': chi + ' sta scrivendo' },
+        crea('div', { class: 'fumetto' }, crea('span', { class: 'puntini', 'aria-hidden': 'true' }, crea('i'), crea('i'), crea('i'))));
+      const vuota = lista.querySelector('.chat-vuota'); if (vuota) vuota.remove();
+      lista.append(bolla);
+      if (vicino) lista.scrollTop = lista.scrollHeight;
+    }
+    timerScrive = setTimeout(mostraScrive, altroScriveFino - Date.now() + 50);
+  }
+
   /* ===================== VISTA CLIENTE ===================== */
   const pulsanteCarica = (es, testo, secondario) => {
     const input = crea('input', { type: 'file', accept: 'video/*', 'aria-label': testo + ': ' + es.nome });
@@ -1120,6 +1510,8 @@
     const inCorso = io.settimana || 1;
     if (!settimanaVista || meseDi(settimanaVista) !== meseDi(inCorso)) settimanaVista = inCorso;
     const esercizi = eserciziVista();   // tutti gli esercizi della settimana scelta (per il riepilogo)
+    const attivo = document.activeElement, fuoco = attivo && attivo.dataset && (attivo.dataset.nota ? '[data-nota="' + attivo.dataset.nota + '"]' : attivo.dataset.minuti ? '[data-minuti="' + attivo.dataset.minuti + '"]' : null);
+    disegnaNovitaCliente();
     $('cli-occhiello').textContent = 'Ciao ' + (io.nome || '');
     $('cli-titolo').replaceChildren('Mese ', crea('em', null, meseDi(inCorso) + '.'));
     $('cli-settimane').replaceChildren(barraSettimane(inCorso));
@@ -1138,7 +1530,7 @@
         const v = videoPer[es.id];
         let contenuto;
         if (inCaricamento.has(es.id)) {
-          contenuto = crea('div', { class: 'azioni meta' }, crea('span', { class: 'rotella', 'aria-hidden': 'true' }), 'Caricamento…');
+          contenuto = barraAvanzamento(es.id);
         } else if (!v) {
           contenuto = pulsanteCarica(es, 'Carica video');
         } else {
@@ -1148,10 +1540,11 @@
             crea('div', { class: 'azioni' },
               crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => guarda(v, es.nome) }, icona('play'), 'Guarda'),
               pulsanteCarica(es, 'Sostituisci', true)),
-            metaVideo(v));
+            metaVideo(v),
+            campoNotaCliente(es, v));
         }
-        const haCommento = v && v.stato === 'visto' && (v.commento || v.commento_audio);
-        corpo.append(crea('tr', { class: haCommento ? 'ha-commento' : null },
+        const haCommento = v && !videoNuovo(v) && (v.commento || v.commento_audio), daLeggere = v && commentoDaLeggere(v);
+        corpo.append(crea('tr', { class: haCommento ? 'ha-commento' : null, 'data-es': es.id },
           cellaEsercizio(es, k),
           crea('td', { class: 'dose', 'data-etichetta': 'Serie' }, es.serie || '—'),
           crea('td', { class: 'dose', 'data-etichetta': 'Recupero' }, es.recupero || '—'),
@@ -1160,12 +1553,14 @@
           corpo.append(crea('tr', { class: 'riga-commento' }, crea('td', { colspan: 4 },
             crea('div', { class: 'commento' },
               crea('span', { class: 'iniziale', 'aria-hidden': 'true' }, iniziale(nomeAllenatore())),
-              crea('div', null, crea('p', { class: 'chi' }, nomeAllenatore() + ' · ' + formattaOra(v.commentato_il || v.caricato_il)), v.commento ? crea('p', null, v.commento) : null,
-                v.commento_audio ? crea('div', { class: 'commento-audio' }, lettoreNotaAudio(v.commento_audio, v.commento_audio_durata, 'Commento audio')) : null)))));
+              crea('div', null, crea('p', { class: 'chi' }, nomeAllenatore() + ' · ' + formattaOra(v.commentato_il || v.caricato_il),
+                  daLeggere ? crea('span', { class: 'etichetta-nuovo' }, 'Nuovo') : null), v.commento ? crea('p', null, v.commento) : null,
+                v.commento_audio ? crea('div', { class: 'commento-audio' }, lettoreNotaAudio(v.commento_audio, v.commento_audio_durata, 'Commento audio')) : null,
+                daLeggere ? crea('button', { type: 'button', class: 'link-testo', onclick: () => segnaLetti([v]) }, 'Segna come letto') : null)))));
         }
       });
       const titolo = 'Sessione ' + (i + 1) + (s.nome ? ' · ' + s.nome : '');
-      return crea('section', { class: 'sessione', 'aria-label': titolo },
+      return crea('section', { class: 'sessione', style: stileColore(s.colore), 'aria-label': titolo },
         testaSessione(s, i, crea('span', { class: 'meta' }, elenco.length + (elenco.length === 1 ? ' esercizio' : ' esercizi'))),
         crea('table', { class: 'tabella' },
           crea('thead', null, crea('tr', null, ['Esercizio', 'Serie × rip.', 'Recupero', 'Il tuo video'].map(t => crea('th', { scope: 'col' }, t)))), corpo),
@@ -1179,6 +1574,7 @@
     $('riepilogo-cliente').replaceChildren(...[
       crea('span', { class: 'etichetta' }, inviati + ' di ' + esercizi.length + ' video inviati'),
       visti ? crea('span', { class: 'etichetta verde' }, icona('spunta'), visti + (visti === 1 ? ' rivisto' : ' rivisti') + ' dal coach') : null].filter(Boolean));
+    if (fuoco) { const el = box.querySelector(fuoco); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'number') el.setSelectionRange(el.value.length, el.value.length); } }
   }
 
   /* ===================== VISTA ALLENATORE ===================== */
@@ -1239,8 +1635,9 @@
     const cambio = { stato: 'visto', commento: testo, commentato_il: new Date().toISOString() };
     const daCancellare = [];
     // l'audio vecchio si toglie se lo sostituisci/elimini, o se il cliente ha caricato un video nuovo
-    const vecchio = r.audio ? r.audio.percorso : (primaVolta ? v.commento_audio : null);
-    if (vecchio && (r.audioTolto || r.audioNuovo || primaVolta)) { daCancellare.push(vecchio); cambio.commento_audio = cambio.commento_audio_durata = null; }
+    const nuovoVideo = videoNuovo(v);
+    const vecchio = r.audio ? r.audio.percorso : (nuovoVideo ? v.commento_audio : null);
+    if (vecchio && (r.audioTolto || r.audioNuovo || nuovoVideo)) { daCancellare.push(vecchio); cambio.commento_audio = cambio.commento_audio_durata = null; }
     try {
       if (r.audioNuovo) {
         const percorso = clienteAttivo + '/' + nomeFile() + '.' + estensioneAudio(r.audioNuovo.tipo);
@@ -1264,6 +1661,11 @@
   function rigaEsercizioCoach(es, i, c) {
     const v = videoPer[es.id];
     let cellaVideo, cellaFeedback;
+    // il cliente ha scritto una nota dopo il commento: si riapre il feedback con quello che c'era
+    if (v && v.stato === 'da-vedere' && !videoNuovo(v) && !bozze.has(es.id)) {
+      bozze.set(es.id, v.commento || '');
+      bozzeAudio.set(es.id, { audio: v.commento_audio ? { percorso: v.commento_audio, durata: v.commento_audio_durata } : null });
+    }
     if (!v) {
       cellaVideo = crea('span', { class: 'in-attesa' }, 'Non ancora caricato');
       cellaFeedback = crea('span', { class: 'in-attesa trattino' }, '—');
@@ -1272,7 +1674,8 @@
       cellaVideo = crea('div', { class: 'stato-video' },
         crea('button', { type: 'button', class: 'bottone piccolo' + (visto ? ' secondario' : ''), onclick: () => guarda(v, (c.nome || '') + ' · ' + es.nome) }, icona('play'), 'Guarda il video'),
         metaVideo(v),
-        crea('span', { class: 'etichetta ' + (visto ? 'verde' : 'attesa') }, icona(visto ? 'spunta' : 'orologio'), visto ? 'Visto' : 'Da vedere'));
+        crea('span', { class: 'etichetta ' + (visto ? 'verde' : 'attesa') }, icona(visto ? 'spunta' : 'orologio'), visto ? 'Visto' : 'Da vedere'),
+        v.nota_cliente ? crea('div', { class: 'nota-del-cliente' }, crea('span', { class: 'meta' }, 'Nota di ' + (c.nome || 'cliente')), crea('p', null, v.nota_cliente)) : null);
       if (visto && !inModifica.has(es.id)) {
         cellaFeedback = crea('div', { class: 'feedback feedback-fatto' },
           v.commento ? crea('p', null, v.commento) : null,
@@ -1295,7 +1698,7 @@
             visto ? crea('button', { type: 'button', class: 'link-testo', onclick: () => { fermaRegistrazione(); inModifica.delete(es.id); bozze.delete(es.id); bozzeAudio.delete(es.id); disegna(); } }, 'Annulla') : null));
       }
     }
-    return crea('tr', null,
+    return crea('tr', { 'data-es': es.id },
       cellaEsercizio(es, i),
       crea('td', { class: 'dose-coach', 'data-etichetta': 'Ripetizioni' }, es.serie || '—', crea('br'), crea('span', { class: 'meta' }, 'recupero ' + (es.recupero || '—'))),
       crea('td', { class: 'cella-video' }, cellaVideo),
@@ -1312,7 +1715,7 @@
       elenco.length ? crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => copiaSessione(s, i) }, 'Copia') : null,
       crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => apriEditor(s) }, icona('matita'), 'Modifica'),
       crea('button', { type: 'button', class: 'link-testo elimina-sessione', onclick: () => eliminaSessione(s, i) }, 'Elimina'));
-    return crea('section', { class: 'sessione', 'aria-label': 'Sessione ' + (i + 1) },
+    return crea('section', { class: 'sessione', style: stileColore(s.colore), 'aria-label': 'Sessione ' + (i + 1) },
       testaSessione(s, i, s.riserva ? null : crea('div', { class: 'resoconto-coach' }, riassuntoResoconto(s)), comandi),
       elenco.length
         ? crea('table', { class: 'tabella' },
@@ -1323,6 +1726,7 @@
 
   function disegnaCoach() {
     disegnaListaClienti();
+    disegnaNovitaCoach();
     if (inModificaScheda) return;          // l'editor della scheda non si ridisegna mentre l'allenatore scrive
     const box = $('dettaglio-coach'), c = clienteSel();
     if (!c) {
@@ -1352,7 +1756,7 @@
     const parti = [testa, barraMesi(mesi, inCorso), barraSettimane(inCorso), testaSettimana];
 
     // sessione copiata: si può incollare qui (anche se è di un altro cliente)
-    if (appunti) parti.push(crea('div', { class: 'appunti' },
+    if (appunti) parti.push(crea('div', { class: 'appunti', style: stileColore(appunti.colore) },
       crea('span', null, crea('strong', null, 'Sessione copiata: '), (appunti.nome ? appunti.nome + ' · ' : '') + appunti.esercizi.length + ' esercizi',
         crea('small', null, 'da ' + appunti.da)),
       crea('span', { class: 'azioni' },
@@ -1397,7 +1801,7 @@
   // Copia: la sessione resta "in memoria" in questo browser finché non la incolli (anche su un altro cliente)
   function copiaSessione(s, i) {
     const c = clienteSel();
-    const dati = { nome: s.nome || '', da: (c.nome || 'Cliente') + ' · ' + nomeSettimana(s.settimana) + ' · Sessione ' + (i + 1),
+    const dati = { nome: s.nome || '', colore: s.colore || null, da: (c.nome || 'Cliente') + ' · ' + nomeSettimana(s.settimana) + ' · Sessione ' + (i + 1),
       esercizi: eserciziDi(s).map(e => ({ nome: e.nome, nota: e.nota || '', serie: e.serie || '', recupero: e.recupero || '',
         link: e.link || null, nota_audio: e.nota_audio || null, nota_audio_durata: e.nota_audio_durata || null })) };
     try { localStorage.setItem(CHIAVE_APPUNTI, JSON.stringify(dati)); } catch (e) { avvisa('Non riesco a copiare: il browser blocca la memoria'); return; }
@@ -1411,7 +1815,9 @@
     if (!dati || !c || incollando) return;
     incollando = true; const b = $('incolla-sessione'); if (b) b.disabled = true;
     try {
-      const { id: sid } = ok(await sb.from('sessioni').insert({ cliente_id: c.id, settimana, ordine: prossimoOrdine(settimana), nome: dati.nome }).select('id').single());
+      const nuova = { cliente_id: c.id, settimana, ordine: prossimoOrdine(settimana), nome: dati.nome };
+      if (dati.colore && dati.colore !== 'verde') nuova.colore = dati.colore;
+      const { id: sid } = ok(await sb.from('sessioni').insert(nuova).select('id').single());
       // le note audio si copiano nella cartella del nuovo cliente (se non riesce, l'esercizio arriva senza audio)
       const righe = [];
       for (const [k, e] of dati.esercizi.entries()) {
@@ -1559,6 +1965,7 @@
       riserva: !!(s && s.riserva),
       numero: s ? tutte.indexOf(s) + 1 : tutte.filter(x => !x.riserva).length + 1,
       nome: s ? s.nome || '' : '',
+      colore: s && !s.riserva ? (s.colore || 'verde') : coloreLibero(settimanaVista),
       righe: (s ? eserciziDi(s) : []).map(e => ({ id: e.id, nome: e.nome, nota: e.nota, serie: e.serie, recupero: e.recupero, link: e.link || '',
         audio: e.nota_audio ? { percorso: e.nota_audio, durata: e.nota_audio_durata } : null,
         esempio: e.esempio ? { percorso: e.esempio, tipo: e.esempio_tipo || 'video' } : null })),
@@ -1601,9 +2008,10 @@
     box.replaceChildren(crea('div', { class: 'editor' },
       crea('div', { class: 'pannello-testa' },
         crea('div', null, crea('p', { class: 'occhiello' }, (nuova ? 'Nuova sessione · ' : 'Modifica sessione · ') + (c.nome || 'Cliente') + ' · ' + nomeSettimana(b.settimana)),
-          crea('h1', null, 'Sessione ', crea('em', null, b.numero + '.')))),
+          crea('h1', { style: stileColore(b.colore) }, crea('span', { class: 'sessione-num', 'aria-hidden': 'true' }, b.numero), 'Sessione ', crea('em', null, b.numero + '.')))),
       crea('label', { class: 'campo nome-sessione' }, 'Nome della sessione (facoltativo)',
         (() => { const i = crea('input', { value: b.nome, maxlength: 60, placeholder: 'es. Gambe, Upper body, Lunedì' }); i.addEventListener('input', () => b.nome = i.value); return i; })()),
+      sceltaColore(b),
       crea('ol', { class: 'editor-righe' }, righe),
       crea('div', { class: 'editor-fondo' },
         crea('button', { type: 'button', class: 'bottone piccolo secondario',
@@ -1635,9 +2043,15 @@
       let sid;
       if (b.sessione) {
         sid = b.sessione.id;
-        if (nome !== (b.sessione.nome || '')) ok(await sb.from('sessioni').update({ nome }).eq('id', sid));
+        const cambio = {};
+        if (nome !== (b.sessione.nome || '')) cambio.nome = nome;
+        if (b.colore !== (b.sessione.colore || 'verde')) cambio.colore = b.colore === 'verde' ? null : b.colore;
+        if (Object.keys(cambio).length) ok(await sb.from('sessioni').update(cambio).eq('id', sid));
       } else {
-        sid = ok(await sb.from('sessioni').insert({ cliente_id: c.id, settimana, ordine: prossimoOrdine(settimana), nome }).select('id').single()).id;
+        // il colore si manda solo se non è il verde di base (così senza lo SQL 08 il resto funziona)
+        const nuova = { cliente_id: c.id, settimana, ordine: prossimoOrdine(settimana), nome };
+        if (b.colore && b.colore !== 'verde') nuova.colore = b.colore;
+        sid = ok(await sb.from('sessioni').insert(nuova).select('id').single()).id;
       }
       // 2) esercizi tolti da questa sessione: prima i loro file, poi le righe (il video nel database si cancella da solo)
       const prima = b.sessione ? eserciziDi(b.sessione) : b.riserva ? eserciziDi({ riserva: true, settimana }) : [];
@@ -1685,13 +2099,13 @@
     const area = crea('textarea', { rows: 1, placeholder: 'Scrivi un messaggio…', 'aria-label': 'Messaggio per ' + nomeAltro });
     const invia = crea('button', { type: 'submit', class: 'invia', 'aria-label': 'Invia', disabled: true, svg: ICONE.invia });
     const adatta = () => { area.style.height = 'auto'; area.style.height = Math.min(area.scrollHeight, 140) + 'px'; invia.disabled = !area.value.trim(); };
-    area.addEventListener('input', adatta);
+    area.addEventListener('input', () => { adatta(); segnalaScrittura(!area.value.trim()); });
     area.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); modulo.requestSubmit(); } });
     const modulo = crea('form', { class: 'chat-scrivi' }, area, invia);
     modulo.addEventListener('submit', async e => {
       e.preventDefault();
       const testo = area.value.trim(); if (!testo || !clienteAttivo) return;
-      area.value = ''; adatta();
+      area.value = ''; adatta(); segnalaScrittura(true);
       const cid = clienteAttivo;
       messaggi.push({ id: 'attesa-' + Date.now(), cliente_id: cid, autore_id: io.id, tipo: 'testo', testo, inviato_il: new Date().toISOString() });
       disegna();
@@ -1719,6 +2133,9 @@
         crea('time', { datetime: m.inviato_il }, formattaOra(m.inviato_il))));
     });
     const ultimoMio = messaggi.length > prima && messaggi[messaggi.length - 1].autore_id === io.id;
+    // arrivato un messaggio dall'altro: i puntini spariscono; altrimenti restano finché scrive
+    if (messaggi.length > prima && !ultimoMio) altroScriveFino = 0;
+    mostraScrive();
     if (vicinoAlFondo || ultimoMio || !contati.has(box.id)) lista.scrollTop = lista.scrollHeight;
     contati.set(box.id, messaggi.length);
   }
@@ -1726,6 +2143,7 @@
   /* ===================== DISEGNO GENERALE ===================== */
   function disegna() {
     if (!io) return;
+    collegaScrive();
     if (io.ruolo === 'coach') {
       disegnaCoach();
       const c = clienteSel();
