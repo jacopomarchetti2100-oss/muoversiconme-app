@@ -522,29 +522,45 @@
     body[data-vista="cliente"] .invia:hover { color: #FEFEFE; }
     body[data-vista="cliente"] .commento { background: rgba(116, 203, 26, .12); }
     body[data-vista="cliente"] .rotella { border-color: rgba(27, 37, 46, .15); border-top-color: var(--colore-principale); }
-    /* ====== CHAT CON UN ASPETTO SUO (versione B): chiara color salvia, testata blu-nero, fumetti bianchi ====== */
+    /* ====== CHAT CON UN ASPETTO SUO: tutta chiara, sfondo salvia, testata bianca, niente scuro (cliente e coach) ====== */
     .chat, body[data-vista="cliente"] .chat {
       --sfondo: #e4eddb; --superficie: #e4eddb; --superficie-2: #FEFEFE;
       --testo: #1b252e; --tenue: rgba(27, 37, 46, .62); --tenuissimo: rgba(27, 37, 46, .45); --linea: rgba(27, 37, 46, .1);
       color: var(--testo); background: #e4eddb; border: 0; border-radius: 22px;
       box-shadow: 0 20px 44px -20px rgba(0, 0, 0, .4), 0 0 0 1px rgba(27, 37, 46, .06);
     }
-    .chat .chat-testa { background: #1b252e; color: #eef1ec; border-bottom: 0; padding: 16px 18px; }
+    .chat .chat-testa { background: #FEFEFE; color: #1b252e; border-bottom: 1px solid rgba(27, 37, 46, .08); padding: 16px 18px; }
     .chat .chat-testa strong { font-weight: 500; font-size: 1.05rem; }
-    .chat .chat-testa small { color: rgba(238, 241, 236, .62); }
+    .chat .chat-testa small { color: rgba(27, 37, 46, .6); }
     .chat .chat-testa .iniziale { background: var(--colore-principale); color: #1b252e; box-shadow: 0 0 0 3px rgba(116, 203, 26, .25); }
     .chat .messaggi { background: #e4eddb; padding: 20px 16px; gap: 8px; }
     .chat .msg .fumetto { background: #FEFEFE; color: #1b252e; border-radius: 18px 18px 18px 6px; box-shadow: 0 1px 2px rgba(27, 37, 46, .08); }
-    .chat .msg.mio .fumetto { background: #1b252e; color: #eef1ec; border-radius: 18px 18px 6px 18px; font-weight: 300; }
+    .chat .msg.mio .fumetto { background: var(--colore-principale); color: #1b252e; border-radius: 18px 18px 6px 18px; font-weight: 400; }
     .chat .msg.evento .fumetto { background: rgba(27, 37, 46, .07); color: var(--tenue); border-radius: 20px; padding: 4px 12px; box-shadow: none; }
     .chat .msg time { color: rgba(27, 37, 46, .45); }
     .chat .chat-scrivi { background: #e4eddb; border-top: 0; padding: 10px 12px 14px; }
     .chat .chat-scrivi textarea { background: #FEFEFE; color: #1b252e; border: 0; box-shadow: 0 1px 3px rgba(27, 37, 46, .1); }
     .chat .chat-scrivi textarea::placeholder { color: rgba(27, 37, 46, .42); }
     .chat .chat-scrivi textarea:focus { box-shadow: 0 0 0 2px var(--colore-principale); }
-    .chat .invia { background: #1b252e; color: var(--colore-principale); }
+    .chat .invia { background: var(--colore-principale); color: #1b252e; }
     .chat .invia:disabled { opacity: .3; }
-    .chat .invia:not(:disabled):hover { background: var(--colore-principale); color: #1b252e; }
+    .chat .invia:not(:disabled):hover { background: #5fae12; color: #1b252e; }
+    /* chat del coach: ardesia, un po' più chiara della pagina scura */
+    body[data-vista="coach"] .chat {
+      --sfondo: #34424f; --superficie: #34424f; --superficie-2: #4a5b6a;
+      --testo: #eef1ec; --tenue: rgba(238, 241, 236, .62); --tenuissimo: rgba(238, 241, 236, .45); --linea: rgba(238, 241, 236, .1);
+      background: #34424f; color: #eef1ec; box-shadow: 0 20px 44px -20px rgba(0, 0, 0, .6), 0 0 0 1px rgba(238, 241, 236, .06);
+    }
+    body[data-vista="coach"] .chat .chat-testa { background: #3e4e5c; color: #eef1ec; border-bottom: 0; }
+    body[data-vista="coach"] .chat .chat-testa small { color: rgba(238, 241, 236, .62); }
+    body[data-vista="coach"] .chat .chat-testa .iniziale { box-shadow: none; }
+    body[data-vista="coach"] .chat .messaggi, body[data-vista="coach"] .chat .chat-scrivi { background: #34424f; }
+    body[data-vista="coach"] .chat .msg .fumetto { background: #4a5b6a; color: #eef1ec; box-shadow: none; }
+    body[data-vista="coach"] .chat .msg.mio .fumetto { background: var(--colore-principale); color: #1b252e; }
+    body[data-vista="coach"] .chat .msg.evento .fumetto { background: rgba(238, 241, 236, .08); color: rgba(238, 241, 236, .7); }
+    body[data-vista="coach"] .chat .msg time { color: rgba(238, 241, 236, .5); }
+    body[data-vista="coach"] .chat .chat-scrivi textarea { background: #2b3742; color: #eef1ec; box-shadow: none; }
+    body[data-vista="coach"] .chat .chat-scrivi textarea::placeholder { color: rgba(238, 241, 236, .45); }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 </head>
