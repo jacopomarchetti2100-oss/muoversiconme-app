@@ -831,7 +831,7 @@
       io = ok(await sb.from('profili').select('*').eq('id', user.id).maybeSingle());
       if (!io) { await sb.auth.signOut(); esci(); $('errore-login').textContent = 'Account non ancora attivo: scrivi al tuo allenatore.'; return; }
       $('utente-nome').textContent = io.nome || 'Ciao';
-      $('utente-ruolo').textContent = '· ' + (io.ruolo === 'coach' ? 'Allenatore' : 'Cliente');
+      $('utente-ruolo').textContent = '';
       if (io.ruolo === 'coach') {
         await caricaClienti();
         const ricordato = (() => { try { return localStorage.getItem('mcm-cliente-attivo'); } catch (e) { return null; } })();
@@ -1868,7 +1868,7 @@
     let attesa;
     input.addEventListener('input', () => { r.link = input.value; clearTimeout(attesa); attesa = setTimeout(aggiorna, 350); });
     aggiorna();
-    const parti = [crea('span', { class: 'titolo' }, 'Esempio per il cliente: link di Google Drive (foto o video)'), input, anteprima];
+    const parti = [crea('span', { class: 'titolo' }, 'Link di Google Drive'), input, anteprima];
     // esempi caricati prima che ci fossero i link: si possono guardare o togliere
     if (r.esempio && !r.esempioTolto) parti.push(crea('div', { class: 'azioni meta' }, 'C\'è anche un esempio caricato in passato:',
       crea('button', { type: 'button', class: 'link-testo', onclick: () => mostraNelLettore('esempi', r.esempio.percorso, r.esempio.tipo, 'Esempio') }, 'Guarda'),
