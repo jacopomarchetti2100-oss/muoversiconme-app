@@ -617,6 +617,25 @@
         background: rgba(127, 127, 127, .14); color: inherit; }
       .chiudi-chat svg { width: 20px; height: 20px; }
     }
+    /* ====== SESSIONI A FISARMONICA ====== */
+    .sessione-apri { display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 0; margin: 0; color: inherit; font: inherit;
+      text-align: left; cursor: pointer; }
+    .sessione-apri .freccia { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; flex: none; color: var(--tenue);
+      background: color-mix(in srgb, var(--sess, var(--colore-principale)) 18%, transparent); transition: transform .25s, background .2s; }
+    .sessione-apri .freccia svg { width: 16px; height: 16px; }
+    .sessione-apri:hover .freccia { background: color-mix(in srgb, var(--sess, var(--colore-principale)) 32%, transparent); color: var(--testo); }
+    .sessione.chiusa .sessione-apri .freccia { transform: rotate(-90deg); }
+    .sessione.chiusa { padding-bottom: 0; }
+    .sessione.chiusa > :not(.sessione-testa) { display: none; }
+    .sessione.chiusa .sessione-testa { border-bottom-color: transparent; }
+    /* chiusa = una riga sola: numero, nome, freccia e un piccolo riassunto; i comandi tornano quando si riapre */
+    .sessione.chiusa .sessione-testa { flex-wrap: nowrap; }
+    .sessione.chiusa .sessione-azioni { display: none; }
+    .sessione.chiusa .sessione-titolo, .sessione.chiusa .sessione-apri { min-width: 0; }
+    .sessione.chiusa .sessione-apri > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sessione.chiusa .meta { white-space: nowrap; }
+    .sessione.chiusa .resoconto-coach { flex-wrap: nowrap; white-space: nowrap; }
+    @media (max-width: 600px) { .sessione.chiusa .resoconto-coach, .sessione.chiusa .sessione-testa > .meta { display: none; } }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -843,6 +862,7 @@
     spunta: '<svg class="icona" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     orologio: '<svg class="icona" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
     matita: '<svg class="icona" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>',
+    giu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/></svg>',
     chiudi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     invia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -1423,6 +1443,8 @@
     settimanaVista = settimana; disegna();
     requestAnimationFrame(() => {
       const riga = document.querySelector('[data-es="' + id + '"]'); if (!riga) return;
+      const sez = riga.closest('.sessione.chiusa');
+      if (sez) sez.querySelector('.sessione-apri').click();
       riga.scrollIntoView({ behavior: 'smooth', block: 'center' });
       riga.classList.remove('lampeggia'); void riga.offsetWidth; riga.classList.add('lampeggia');
     });
@@ -1603,9 +1625,26 @@
   const metaVideo = v => crea('span', { class: 'meta' }, [formattaDurata(v.durata), formattaPeso(v.peso), formattaOra(v.caricato_il)].filter(Boolean).join(' · '));
   const nomeAllenatore = () => (allenatore && allenatore.nome) || 'Il tuo allenatore';
   // Titolo di una sessione: numero grande + "Sessione 2" + nome scelto dall'allenatore
+  /* ----- sessioni chiudibili (fisarmonica): si ricorda quali sono chiuse, su questo dispositivo ----- */
+  const CHIAVE_CHIUSE = 'mcm-sessioni-chiuse';
+  const chiaveSessione = s => s.riserva ? 'riserva-' + clienteAttivo + '-' + s.settimana : s.id;
+  const leggiChiuse = () => { try { return new Set(JSON.parse(localStorage.getItem(CHIAVE_CHIUSE) || '[]')); } catch (e) { return new Set(); } };
+  const sessioneChiusa = s => leggiChiuse().has(chiaveSessione(s));
+  function apriChiudiSessione(sezione, s, chiudi) {
+    const chiuse = leggiChiuse(), k = chiaveSessione(s);
+    if (chiudi) chiuse.add(k); else chiuse.delete(k);
+    try { localStorage.setItem(CHIAVE_CHIUSE, JSON.stringify([...chiuse].slice(-300))); } catch (e) {}
+    sezione.classList.toggle('chiusa', chiudi);
+    const b = sezione.querySelector('.sessione-apri'); if (b) b.setAttribute('aria-expanded', String(!chiudi));
+  }
   const testaSessione = (s, i, ...altro) => crea('div', { class: 'sessione-testa' },
-    crea('h2', { class: 'sessione-titolo' }, crea('span', { class: 'sessione-num', 'aria-hidden': 'true' }, i + 1),
-      crea('span', null, 'Sessione ' + (i + 1), s.nome ? crea('em', null, s.nome) : null)),
+    crea('h2', { class: 'sessione-titolo' },
+      crea('button', { type: 'button', class: 'sessione-apri', 'aria-expanded': String(!sessioneChiusa(s)),
+          title: 'Apri o chiudi la sessione',
+          onclick: e => { const sez = e.currentTarget.closest('.sessione'); apriChiudiSessione(sez, s, !sez.classList.contains('chiusa')); } },
+        crea('span', { class: 'sessione-num', 'aria-hidden': 'true' }, i + 1),
+        crea('span', null, 'Sessione ' + (i + 1), s.nome ? crea('em', null, s.nome) : null),
+        crea('span', { class: 'freccia', 'aria-hidden': 'true', svg: ICONE.giu }))),
     ...altro);
 
   function disegnaCliente() {
@@ -1663,7 +1702,7 @@
         }
       });
       const titolo = 'Sessione ' + (i + 1) + (s.nome ? ' · ' + s.nome : '');
-      return crea('section', { class: 'sessione', style: stileColore(s.colore), 'aria-label': titolo },
+      return crea('section', { class: 'sessione' + (sessioneChiusa(s) ? ' chiusa' : ''), style: stileColore(s.colore), 'aria-label': titolo },
         testaSessione(s, i, crea('span', { class: 'meta' }, elenco.length + (elenco.length === 1 ? ' esercizio' : ' esercizi'))),
         crea('table', { class: 'tabella' },
           crea('thead', null, crea('tr', null, ['Esercizio', 'Serie × rip.', 'Recupero', 'Il tuo video'].map(t => crea('th', { scope: 'col' }, t)))), corpo),
@@ -1818,7 +1857,7 @@
       elenco.length ? crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => copiaSessione(s, i) }, 'Copia') : null,
       crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => apriEditor(s) }, icona('matita'), 'Modifica'),
       crea('button', { type: 'button', class: 'link-testo elimina-sessione', onclick: () => eliminaSessione(s, i) }, 'Elimina'));
-    return crea('section', { class: 'sessione', style: stileColore(s.colore), 'aria-label': 'Sessione ' + (i + 1) },
+    return crea('section', { class: 'sessione' + (sessioneChiusa(s) ? ' chiusa' : ''), style: stileColore(s.colore), 'aria-label': 'Sessione ' + (i + 1) },
       testaSessione(s, i, s.riserva ? null : crea('div', { class: 'resoconto-coach' }, riassuntoResoconto(s)), comandi),
       elenco.length
         ? crea('table', { class: 'tabella' },
