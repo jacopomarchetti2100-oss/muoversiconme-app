@@ -592,6 +592,31 @@
     body[data-vista="cliente"] .sessione { background: color-mix(in srgb, var(--sess, var(--colore-principale)) 10%, #fff); }
     body[data-vista="cliente"] .sessione-fine { background: color-mix(in srgb, var(--sess, var(--colore-principale)) 18%, #fff); }
     .sessione .tabella tr { border-color: color-mix(in srgb, var(--sess, var(--colore-principale)) 25%, transparent); }
+    /* ====== CHAT SUL TELEFONO: non sta più in fondo, si apre dal pulsante tondo ====== */
+    .apri-chat, .chiudi-chat { display: none; }
+    @media (max-width: 980px) {
+      body[data-vista="cliente"] .apri-chat, body[data-vista="coach"] .apri-chat {
+        display: grid; place-items: center; position: fixed; z-index: 40; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom));
+        width: 58px; height: 58px; border: 0; border-radius: 50%; background: var(--colore-principale); color: #1b252e;
+        box-shadow: 0 10px 26px -8px rgba(0, 0, 0, .45); transition: transform .2s; }
+      .apri-chat:active { transform: scale(.94); }
+      .apri-chat-icona svg { width: 26px; height: 26px; display: block; }
+      .apri-chat .conta { position: absolute; top: -2px; right: -2px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+        background: #ff8a1f; color: #1b1206; font-size: .75rem; font-weight: 500; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--sfondo); }
+      .apri-chat .conta[hidden] { display: none; }
+      body.chat-aperta .apri-chat { display: none !important; }
+      .cruscotto > .chat { position: fixed; inset: 0; z-index: 60; height: 100%; height: 100dvh; min-height: 0; border-radius: 0; margin: 0;
+        transform: translateY(100%); visibility: hidden; transition: transform .3s cubic-bezier(.2, .7, .2, 1), visibility 0s .3s; }
+      body.chat-aperta .cruscotto > .chat { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2, .7, .2, 1); }
+      body.chat-aperta { overflow: hidden; }
+      body .cruscotto > .chat { border-radius: 0; box-shadow: none; }
+      body[data-vista="cliente"] .cruscotto, body[data-vista="coach"] .cruscotto { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+      .chat .chat-testa { padding-top: calc(14px + env(safe-area-inset-top)); }
+      .chat .chat-scrivi { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+      .chiudi-chat { display: grid; place-items: center; margin-left: auto; width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%;
+        background: rgba(127, 127, 127, .14); color: inherit; }
+      .chiudi-chat svg { width: 20px; height: 20px; }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -684,6 +709,7 @@
     </div>
   </dialog>
 
+  <button type="button" class="apri-chat" id="apri-chat" aria-label="Apri la chat"><span class="apri-chat-icona" aria-hidden="true"></span><span class="conta" id="apri-chat-conta" hidden></span></button>
   <div class="avviso" id="avviso" role="status" aria-live="polite"></div>
 
   <noscript><p style="padding:120px 24px;text-align:center">Per usare l'area clienti serve JavaScript attivo nel browser.</p></noscript>
@@ -817,6 +843,8 @@
     spunta: '<svg class="icona" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     orologio: '<svg class="icona" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
     matita: '<svg class="icona" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/></svg>',
+    chiudi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     invia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   };
   const icona = nome => crea('span', { svg: ICONE[nome], 'aria-hidden': 'true', style: 'display:contents' });
@@ -967,7 +995,7 @@
     if (canale) { sb.removeChannel(canale); canale = null; }
     if (canaleScrive) { try { sb.removeChannel(canaleScrive); } catch (e) {} canaleScrive = null; }
     clearTimeout(timerControllo); novitaCoach = [];
-    io = allenatore = clienteAttivo = null; clienti = []; esercizi = []; videoPer = {}; sessioni = []; resocontoSessione = {}; messaggi = []; apriMenuFoto(false);
+    io = allenatore = clienteAttivo = null; clienti = []; esercizi = []; videoPer = {}; sessioni = []; resocontoSessione = {}; messaggi = []; apriMenuFoto(false); document.body.classList.remove("chat-aperta");
     fermaRegistrazione(); settimanaVista = null;
     inModificaScheda = false; bozze.clear(); inModifica.clear(); contati.clear();
     for (const box of [$('chat-cliente'), $('chat-coach')]) { box.replaceChildren(); delete box.dataset.pronta; }
@@ -2190,10 +2218,43 @@
     });
     box.replaceChildren(
       crea('div', { class: 'chat-testa' }, crea('span', { class: 'iniziale grande', 'aria-hidden': 'true' }, iniziale(nomeAltro)),
-        crea('div', null, crea('strong', null, nomeAltro), crea('small', null, crea('span', { class: 'pallino' }), sottotitolo))),
+        crea('div', null, crea('strong', null, nomeAltro), crea('small', null, crea('span', { class: 'pallino' }), sottotitolo)),
+        crea('button', { type: 'button', class: 'chiudi-chat', 'aria-label': 'Chiudi la chat', svg: ICONE.chiudi, onclick: () => apriChat(false) })),
       crea('ol', { class: 'messaggi', 'aria-live': 'polite', 'aria-label': 'Messaggi' }),
       modulo);
   }
+  /* ----- sul telefono la chat si apre a tutto schermo dal pulsante tondo ----- */
+  const chatAlLato = () => !matchMedia('(max-width: 980px)').matches;
+  const chiaveLetta = () => 'mcm-chat-letta-' + (io && io.id) + '-' + clienteAttivo;
+  function segnaChatLetta() {
+    const ultimo = messaggi.length ? messaggi[messaggi.length - 1].inviato_il : '';
+    try { if (ultimo) localStorage.setItem(chiaveLetta(), ultimo); } catch (e) {}
+  }
+  function aggiornaBottoneChat() {
+    if (!io) return;
+    let letta = ''; try { letta = localStorage.getItem(chiaveLetta()) || ''; } catch (e) {}
+    if (!letta && messaggi.length) { segnaChatLetta(); letta = messaggi[messaggi.length - 1].inviato_il; }   // prima volta su questo telefono: si parte da qui
+    const nuovi = messaggi.filter(m => m.autore_id !== io.id && (!letta || new Date(m.inviato_il) > new Date(letta))).length;
+    const conta = $('apri-chat-conta');
+    conta.hidden = !nuovi; conta.textContent = nuovi > 9 ? '9+' : nuovi;
+    $('apri-chat').setAttribute('aria-label', nuovi ? 'Apri la chat: ' + nuovi + (nuovi === 1 ? ' messaggio nuovo' : ' messaggi nuovi') : 'Apri la chat');
+  }
+  function apriChat(aperta) {
+    document.body.classList.toggle('chat-aperta', aperta);
+    if (aperta) {
+      segnaChatLetta(); aggiornaBottoneChat();
+      const box = $(io && io.ruolo === 'coach' ? 'chat-coach' : 'chat-cliente'), lista = box.querySelector('.messaggi');
+      if (lista) lista.scrollTop = lista.scrollHeight;
+      if (window.history && !(history.state && history.state.chat)) history.pushState({ chat: true }, '');
+    } else if (history.state && history.state.chat) history.back();
+  }
+  $('apri-chat').querySelector('.apri-chat-icona').innerHTML = ICONE.chat;
+  $('apri-chat').addEventListener('click', () => apriChat(true));
+  // il tasto "indietro" del telefono chiude la chat invece di uscire dalla pagina
+  window.addEventListener('popstate', () => { if (document.body.classList.contains('chat-aperta')) document.body.classList.remove('chat-aperta'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('chat-aperta')) apriChat(false); });
+  matchMedia('(max-width: 980px)').addEventListener('change', () => { if (chatAlLato()) document.body.classList.remove('chat-aperta'); });
+
   function disegnaChat(box, nomeAltro, sottotitolo) {
     costruisciChat(box, clienteAttivo + '|' + nomeAltro, nomeAltro, sottotitolo);
     const chiAltro = io.ruolo === 'coach' ? clienteSel() : allenatore;
@@ -2216,6 +2277,8 @@
     mostraScrive();
     if (vicinoAlFondo || ultimoMio || !contati.has(box.id)) lista.scrollTop = lista.scrollHeight;
     contati.set(box.id, messaggi.length);
+    if (chatAlLato() || document.body.classList.contains('chat-aperta')) segnaChatLetta();
+    aggiornaBottoneChat();
   }
 
   /* ===================== DISEGNO GENERALE ===================== */
