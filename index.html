@@ -410,10 +410,11 @@
     .editor h1 { display: flex; align-items: center; gap: 12px; }
     .editor h1 em { color: var(--sess, var(--colore-principale)); }
     .editor h1 .sessione-num { width: 42px; height: 42px; font-size: 1.3rem; }
-    .colore-sessione { margin-bottom: 18px; }
-    .colori { display: flex; gap: 10px; flex-wrap: wrap; }
-    .campione { width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; outline: 2px solid transparent; cursor: pointer; padding: 0; }
+    .colore-sessione { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: .85rem; color: var(--tenue); }
+    .colori { display: flex; gap: 6px; flex-wrap: wrap; }
+    .campione { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; outline: 1.5px solid transparent; cursor: pointer; padding: 0; }
     .campione.scelto { border-color: var(--sfondo); outline-color: var(--testo); }
+    .campione:hover { transform: scale(1.15); }
 
     /* ====== NOVITÀ IN ALTO ====== */
     .novita { margin-bottom: 22px; padding: 16px 18px; border-radius: 10px; border: 1px solid rgba(255, 138, 31, .55); background: rgba(255, 138, 31, .09); }
@@ -1331,7 +1332,7 @@
           } });
         return tasto;
       }));
-    return crea('div', { class: 'campo colore-sessione' }, crea('span', null, 'Colore della sessione'), gruppo);
+    return crea('div', { class: 'colore-sessione' }, crea('span', null, 'Colore'), gruppo);
   }
 
   /* ===================== "STA SCRIVENDO…" NELLA CHAT =====================
@@ -1931,9 +1932,9 @@
       crea('div', { class: 'pannello-testa' },
         crea('div', null, crea('p', { class: 'occhiello' }, (nuova ? 'Nuova sessione · ' : 'Modifica sessione · ') + (c.nome || 'Cliente') + ' · ' + nomeSettimana(b.settimana)),
           crea('h1', { style: stileColore(b.colore) }, crea('span', { class: 'sessione-num', 'aria-hidden': 'true' }, b.numero), 'Sessione ', crea('em', null, b.numero + '.')))),
+      sceltaColore(b),
       crea('label', { class: 'campo nome-sessione' }, 'Nome della sessione (facoltativo)',
         (() => { const i = crea('input', { value: b.nome, maxlength: 60, placeholder: 'es. Gambe, Upper body, Lunedì' }); i.addEventListener('input', () => b.nome = i.value); return i; })()),
-      sceltaColore(b),
       crea('ol', { class: 'editor-righe' }, righe),
       crea('div', { class: 'editor-fondo' },
         crea('button', { type: 'button', class: 'bottone piccolo secondario',
