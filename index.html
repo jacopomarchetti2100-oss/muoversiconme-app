@@ -583,6 +583,15 @@
     .menu-foto button { border: 0; background: none; color: var(--testo); text-align: left; padding: 10px 12px; border-radius: 6px; font-size: .9rem; }
     .menu-foto button:hover { background: var(--superficie-2); }
     .menu-foto button.rosso { color: #e5484d; }
+    /* ====== SESSIONE: il colore riempie tutto il riquadro (tinta leggera) ====== */
+    .sessione { border: 1.5px solid color-mix(in srgb, var(--sess, var(--colore-principale)) 45%, transparent);
+      border-left: 5px solid var(--sess, var(--colore-principale));
+      background: color-mix(in srgb, var(--sess, var(--colore-principale)) 14%, var(--superficie)); }
+    .sessione-fine { background: color-mix(in srgb, var(--sess, var(--colore-principale)) 24%, var(--superficie));
+      border-top-color: color-mix(in srgb, var(--sess, var(--colore-principale)) 45%, transparent); }
+    body[data-vista="cliente"] .sessione { background: color-mix(in srgb, var(--sess, var(--colore-principale)) 10%, #fff); }
+    body[data-vista="cliente"] .sessione-fine { background: color-mix(in srgb, var(--sess, var(--colore-principale)) 18%, #fff); }
+    .sessione .tabella tr { border-color: color-mix(in srgb, var(--sess, var(--colore-principale)) 25%, transparent); }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 </head>
