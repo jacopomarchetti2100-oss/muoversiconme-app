@@ -693,7 +693,7 @@
         </div>
         <div id="cli-settimane"></div>
         <div id="scheda-cliente"></div>
-        <p class="nota-prova">Registrati di lato, inquadrando tutto il corpo. Clip brevi (15–40 secondi), massimo 50 MB per video.</p>
+        <p class="nota-prova">Registrati di lato, inquadrando tutto il corpo. Clip di massimo 1 minuto, al massimo 50 MB per video.</p>
       </div>
       <aside class="chat" id="chat-cliente" aria-label="Chat con l'allenatore"></aside>
     </section>
@@ -740,6 +740,7 @@
   const SUPABASE_URL = 'https://usccwerixtisdrawxyeh.supabase.co';
   const SUPABASE_CHIAVE = 'sb_publishable_GnCYVEXUUb55JGq_jVwSfA_lioi25Ii';   // chiave PUBBLICA: può stare qui
   const DOMINIO_UTENTI = 'utenti.muoversiconme.it';   // "pake" → pake@utenti.muoversiconme.it
+  const MAX_DURATA = 60;                              // secondi: i video dei clienti durano al massimo 1 minuto
   const MAX_VIDEO = 50 * 1024 * 1024;                 // limite del piano gratuito di Supabase
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHIAVE);
@@ -1252,12 +1253,15 @@
     const tipoScelto = tipoVideo(scelto);
     if (!['video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp'].includes(tipoScelto)) { avvisa('Scegli un video .mp4 o .mov'); return; }
     if (scelto.size > MAX_VIDEO) { avvisa('Video troppo pesante (' + formattaPeso(scelto.size) + '): massimo 50 MB. Registra in 1080p e una clip più breve.'); return; }
+    // durata letta prima di inviare: oltre 1 minuto il video non parte (se il telefono non la dà, si lascia passare)
+    const durata = await leggiDurata(scelto);
+    if (durata > MAX_DURATA + 1) { avvisa('Video troppo lungo (' + formattaDurata(durata) + '): massimo 1 minuto. Taglialo dalla galleria del telefono e riprova.'); return; }
+    if (inCaricamento.has(es.id)) return;
     const stato = { p: 0 };
     inCaricamento.set(es.id, stato); disegna();
     const avanza = p => { stato.p = p; mostraAvanzamento(es.id); };
     try {
       const file = scelto, tipo = tipoScelto;
-      const durata = await leggiDurata(file);
       const estensione = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp' }[tipo] || 'mp4';
       const percorso = io.id + '/' + es.id + '-' + Date.now() + '.' + estensione;
       await inviaFile('video', percorso, file, tipo, avanza);
