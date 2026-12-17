@@ -561,6 +561,28 @@
     body[data-vista="coach"] .chat .msg time { color: rgba(238, 241, 236, .5); }
     body[data-vista="coach"] .chat .chat-scrivi textarea { background: #2b3742; color: #eef1ec; box-shadow: none; }
     body[data-vista="coach"] .chat .chat-scrivi textarea::placeholder { color: rgba(238, 241, 236, .45); }
+    /* ====== FOTO PROFILO ====== */
+    .iniziale { overflow: hidden; }
+    .iniziale img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .iniziale.con-foto { background: var(--superficie-2); }
+    .cliente-voce.da-vedere .iniziale.con-foto, .iniziale.arancio.con-foto { box-shadow: 0 0 0 2px #ff8a1f; }
+    .utente .chi { position: relative; }
+    .mia-foto { position: relative; width: 36px; height: 36px; flex: none; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
+    .mia-foto .iniziale { width: 36px; height: 36px; font-size: .9rem; transition: opacity .2s; }
+    .mia-foto:hover .iniziale { opacity: .85; }
+    .mia-foto .piu { position: absolute; right: -3px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%; background: var(--testo); color: var(--sfondo);
+      display: grid; place-items: center; box-shadow: 0 0 0 2px var(--sfondo); }
+    .mia-foto .piu svg { width: 10px; height: 10px; }
+    .mia-foto.carica .iniziale { opacity: .35; }
+    .mia-foto.carica::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; border: 2px solid rgba(127, 127, 127, .3); border-top-color: var(--colore-principale);
+      animation: gira .8s linear infinite; }
+    @keyframes gira { to { transform: rotate(360deg); } }
+    .menu-foto { position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; min-width: 180px; display: grid; padding: 6px; border-radius: 10px;
+      background: var(--superficie); border: 1px solid var(--linea); box-shadow: 0 14px 34px -12px rgba(0, 0, 0, .45); }
+    .menu-foto[hidden] { display: none; }
+    .menu-foto button { border: 0; background: none; color: var(--testo); text-align: left; padding: 10px 12px; border-radius: 6px; font-size: .9rem; }
+    .menu-foto button:hover { background: var(--superficie-2); }
+    .menu-foto button.rosso { color: #e5484d; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -574,7 +596,7 @@
     </a>
     <div class="orologio" id="orologio"><span id="ora">--:--:--</span> ITA</div>
     <div class="utente" id="utente" hidden>
-      <span class="chi"><span class="pallino"></span><span><span id="utente-nome"></span> <small id="utente-ruolo"></small></span></span>
+      <span class="chi"><button type="button" class="mia-foto" id="mia-foto" aria-haspopup="menu" aria-label="La tua foto profilo"></button><input type="file" id="mia-foto-file" accept="image/*" hidden><span class="menu-foto" id="menu-foto" role="menu" hidden></span><span><span id="utente-nome"></span> <small id="utente-ruolo"></small></span></span>
       <button type="button" class="esci" id="esci">Esci</button>
     </div>
   </header>
@@ -810,6 +832,87 @@
     avvisa((cosa ? cosa + ': ' : '') + 'qualcosa non ha funzionato, riprova');
   };
 
+  /* ===================== FOTO PROFILO =====================
+     Cartella privata "foto" (SQL 09): ognuno carica la sua; i link firmati durano un giorno. */
+  const fotoUrl = new Map();   // percorso → indirizzo firmato (o anteprima locale appena caricata)
+  async function preparaFoto(persone) {
+    const mancano = [...new Set(persone.filter(x => x && x.foto && !fotoUrl.has(x.foto)).map(x => x.foto))];
+    if (!mancano.length) return;
+    try {
+      const { data, error } = await sb.storage.from('foto').createSignedUrls(mancano, 60 * 60 * 24);
+      if (error) throw error;
+      (data || []).forEach(d => { if (d && d.signedUrl) fotoUrl.set(d.path, d.signedUrl); });
+    } catch (e) { console.warn('foto profilo non lette', e); }
+  }
+  // il cerchio con la foto, o con l'iniziale se la foto non c'è
+  function avatar(persona, classi) {
+    const url = persona && persona.foto && fotoUrl.get(persona.foto);
+    return crea('span', { class: 'iniziale' + (classi ? ' ' + classi : '') + (url ? ' con-foto' : ''), 'aria-hidden': 'true' },
+      url ? crea('img', { src: url, alt: '', decoding: 'async' }) : iniziale((persona && persona.nome) || ''));
+  }
+  function disegnaMiaFoto() {
+    if (!io) return;
+    $('mia-foto').replaceChildren(avatar(io), crea('span', { class: 'piu', svg: ICONE.matita, 'aria-hidden': 'true' }));
+  }
+  // ritaglio quadrato al centro, 512 px, JPEG: pesa pochi KB e si carica subito anche col telefono
+  async function ritagliaFoto(file) {
+    const indirizzo = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((fatto, no) => { const i = new Image(); i.onload = () => fatto(i); i.onerror = () => no(new Error('foto non leggibile')); i.src = indirizzo; });
+      const lato = Math.min(img.naturalWidth, img.naturalHeight), L = Math.min(512, lato);
+      if (!lato) throw new Error('foto non leggibile');
+      const c = document.createElement('canvas'); c.width = c.height = L;
+      c.getContext('2d').drawImage(img, (img.naturalWidth - lato) / 2, (img.naturalHeight - lato) / 2, lato, lato, 0, 0, L, L);
+      return await new Promise((fatto, no) => c.toBlob(b => b ? fatto(b) : no(new Error('foto non convertita')), 'image/jpeg', .86));
+    } finally { URL.revokeObjectURL(indirizzo); }
+  }
+  const erroreFoto = (e, cosa) => {
+    if (e && /imposta_foto|bucket not found|foto/i.test(e.message || '') && !/leggibile|convertita/.test(e.message || ''))
+      return avvisa('Manca l\'aggiornamento su Supabase: esegui supabase/09-foto-profilo.sql');
+    if (e && /leggibile|convertita/.test(e.message || '')) return avvisa('Questa foto non si riesce ad aprire: prova con un\'altra (JPG o PNG)');
+    errore(e, cosa);
+  };
+  async function cambiaFoto(file) {
+    if (!file || !io) return;
+    const bottone = $('mia-foto'); bottone.classList.add('carica');
+    try {
+      const blob = await ritagliaFoto(file);
+      const percorso = io.id + '/profilo-' + Date.now() + '.jpg';
+      ok(await sb.storage.from('foto').upload(percorso, blob, { contentType: 'image/jpeg' }));
+      ok(await sb.rpc('imposta_foto', { percorso }));
+      const vecchia = io.foto; io.foto = percorso;
+      fotoUrl.set(percorso, URL.createObjectURL(blob));
+      if (vecchia && vecchia !== percorso) sb.storage.from('foto').remove([vecchia]).catch(() => {});
+      disegnaMiaFoto(); disegna(); avvisa('Foto profilo aggiornata');
+    } catch (e) { erroreFoto(e, 'Foto non caricata'); }
+    finally { bottone.classList.remove('carica'); }
+  }
+  async function togliFoto() {
+    if (!io || !io.foto) return;
+    try {
+      ok(await sb.rpc('imposta_foto', { percorso: null }));
+      const vecchia = io.foto; io.foto = null;
+      sb.storage.from('foto').remove([vecchia]).catch(() => {});
+      disegnaMiaFoto(); disegna(); avvisa('Foto tolta');
+    } catch (e) { erroreFoto(e, 'Foto non tolta'); }
+  }
+  function apriMenuFoto(aperto) {
+    const menu = $('menu-foto');
+    if (!aperto) { menu.hidden = true; $('mia-foto').setAttribute('aria-expanded', 'false'); return; }
+    menu.replaceChildren(
+      crea('button', { type: 'button', role: 'menuitem', onclick: () => { apriMenuFoto(false); $('mia-foto-file').click(); } }, io && io.foto ? 'Cambia foto' : 'Carica una foto'),
+      io && io.foto ? crea('button', { type: 'button', role: 'menuitem', class: 'rosso', onclick: () => { apriMenuFoto(false); togliFoto(); } }, 'Togli foto') : null);
+    menu.hidden = false; $('mia-foto').setAttribute('aria-expanded', 'true');
+  }
+  $('mia-foto').addEventListener('click', e => {
+    e.stopPropagation();
+    if (!(io && io.foto)) return $('mia-foto-file').click();   // senza foto: si sceglie subito
+    apriMenuFoto($('menu-foto').hidden);
+  });
+  $('mia-foto-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; cambiaFoto(f); });
+  document.addEventListener('click', e => { if (!$('menu-foto').hidden && !e.target.closest('#menu-foto')) apriMenuFoto(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') apriMenuFoto(false); });
+
   /* ===================== OROLOGIO ===================== */
   const aggiornaOra = () => $('ora').textContent = new Date().toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome' });
   aggiornaOra(); setInterval(aggiornaOra, 1000);
@@ -855,7 +958,7 @@
     if (canale) { sb.removeChannel(canale); canale = null; }
     if (canaleScrive) { try { sb.removeChannel(canaleScrive); } catch (e) {} canaleScrive = null; }
     clearTimeout(timerControllo); novitaCoach = [];
-    io = allenatore = clienteAttivo = null; clienti = []; esercizi = []; videoPer = {}; sessioni = []; resocontoSessione = {}; messaggi = [];
+    io = allenatore = clienteAttivo = null; clienti = []; esercizi = []; videoPer = {}; sessioni = []; resocontoSessione = {}; messaggi = []; apriMenuFoto(false);
     fermaRegistrazione(); settimanaVista = null;
     inModificaScheda = false; bozze.clear(); inModifica.clear(); contati.clear();
     for (const box of [$('chat-cliente'), $('chat-coach')]) { box.replaceChildren(); delete box.dataset.pronta; }
@@ -877,10 +980,11 @@
         clienteAttivo = (clienti.find(c => c.id === ricordato) || clienti[0] || {}).id || null;
         settimanaVista = (clienteSel() || {}).settimana || 1;
       } else {
-        allenatore = io.coach_id ? ok(await sb.from('profili').select('id, nome').eq('id', io.coach_id).maybeSingle()) : null;
+        allenatore = io.coach_id ? ok(await sb.from('profili').select('*').eq('id', io.coach_id).maybeSingle()) : null;
         clienteAttivo = io.id;
         settimanaVista = io.settimana || 1;
       }
+      await preparaFoto([io, allenatore, ...clienti]); disegnaMiaFoto();
       mostraVista(io.ruolo === 'coach' ? 'coach' : 'cliente');
       await caricaDatiCliente();
       await ascolta();
@@ -893,7 +997,7 @@
 
   /* ===================== LETTURA DATI ===================== */
   async function caricaClienti() {
-    clienti = ok(await sb.from('profili').select('id, nome, settimana, obiettivo').eq('coach_id', io.id).order('nome'));
+    clienti = ok(await sb.from('profili').select('*').eq('coach_id', io.id).order('nome'));
     await contaDaVedere();
   }
   async function contaDaVedere() {
@@ -1304,7 +1408,7 @@
         crea('strong', null, (lista.length === 1 ? '1 commento nuovo' : lista.length + ' commenti nuovi') + ' da ' + nomeAllenatore()),
         lista.length > 1 ? crea('button', { type: 'button', class: 'link-testo', onclick: () => segnaLetti(lista.map(x => x.v)) }, 'Segna tutti come letti') : null),
       crea('ul', { class: 'novita-lista' }, lista.map(({ es, v }) => crea('li', { class: 'novita-voce' },
-        crea('span', { class: 'iniziale', 'aria-hidden': 'true' }, iniziale(nomeAllenatore())),
+        avatar(allenatore || { nome: nomeAllenatore() }),
         crea('div', { class: 'novita-corpo' },
           crea('p', { class: 'chi' }, crea('strong', null, es.nome), ' · ' + doveEsercizio(es) + ' · ' + formattaOra(v.commentato_il)),
           v.commento ? crea('p', { class: 'novita-testo' }, v.commento) : null,
@@ -1330,7 +1434,7 @@
       crea('ul', { class: 'novita-lista' }, visibili.map(({ v, es }) => {
         const c = clienti.find(x => x.id === v.cliente_id), nome = (c && c.nome) || 'Cliente', soloNota = !videoNuovo(v);
         return crea('li', { class: 'novita-voce' },
-          crea('span', { class: 'iniziale arancio', 'aria-hidden': 'true' }, iniziale(nome)),
+          avatar(c || { nome }, 'arancio'),
           crea('div', { class: 'novita-corpo' },
             crea('p', { class: 'chi' }, crea('strong', null, nome), soloNota ? ' ha scritto una nota su ' : ' ha caricato ', crea('strong', null, es.nome)),
             crea('p', { class: 'meta' }, 'Mese ' + meseDi(es.settimana || 1) + ' · Sett. ' + settimanaNelMese(es.settimana || 1) + ' · ' + formattaOra(soloNota && v.nota_cliente_il ? v.nota_cliente_il : v.caricato_il)),
@@ -1514,7 +1618,7 @@
         if (haCommento) {
           corpo.append(crea('tr', { class: 'riga-commento' }, crea('td', { colspan: 4 },
             crea('div', { class: 'commento' },
-              crea('span', { class: 'iniziale', 'aria-hidden': 'true' }, iniziale(nomeAllenatore())),
+              avatar(allenatore || { nome: nomeAllenatore() }),
               crea('div', null, crea('p', { class: 'chi' }, nomeAllenatore() + ' · ' + formattaOra(v.commentato_il || v.caricato_il),
                   daLeggere ? crea('span', { class: 'etichetta-nuovo' }, 'Nuovo') : null), v.commento ? crea('p', null, v.commento) : null,
                 v.commento_audio ? crea('div', { class: 'commento-audio' }, lettoreNotaAudio(v.commento_audio, v.commento_audio_durata, 'Commento audio')) : null,
@@ -1552,7 +1656,7 @@
         const n = daVederePer[c.id] || 0, attivo = c.id === clienteAttivo;
         return crea('button', { type: 'button', class: 'cliente-voce' + (attivo ? ' attivo' : '') + (n ? ' da-vedere' : ''), 'aria-current': attivo ? 'true' : null,
           onclick: () => scegliCliente(c.id) },
-          crea('span', { class: 'iniziale' }, iniziale(c.nome)),
+          avatar(c),
           crea('span', null, c.nome || 'Senza nome'),
           n ? crea('span', { class: 'conta', title: n + ' video da vedere' }, n) : null);
       }));
@@ -2083,6 +2187,9 @@
   }
   function disegnaChat(box, nomeAltro, sottotitolo) {
     costruisciChat(box, clienteAttivo + '|' + nomeAltro, nomeAltro, sottotitolo);
+    const chiAltro = io.ruolo === 'coach' ? clienteSel() : allenatore;
+    const vecchioCerchio = box.querySelector('.chat-testa .iniziale'), nuovoCerchio = avatar(chiAltro || { nome: nomeAltro }, 'grande');
+    if (vecchioCerchio && vecchioCerchio.outerHTML !== nuovoCerchio.outerHTML) vecchioCerchio.replaceWith(nuovoCerchio);
     const lista = box.querySelector('.messaggi');
     const vicinoAlFondo = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80;
     const prima = contati.get(box.id) ?? messaggi.length;
