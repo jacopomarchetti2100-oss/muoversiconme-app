@@ -985,7 +985,7 @@
   });
 
   /* ===================== VIDEO ===================== */
-  const inCaricamento = new Map();   // esercizio_id → { fase: 'prepara' | 'invia', p: da 0 a 1 }
+  const inCaricamento = new Map();   // esercizio_id → { p: avanzamento da 0 a 1 }
   const leggiDurata = file => new Promise(fine => {
     const v = document.createElement('video'), url = URL.createObjectURL(file);
     const chiudi = d => { clearTimeout(t); URL.revokeObjectURL(url); fine(d); };
@@ -1000,8 +1000,6 @@
     const est = (file.name.split('.').pop() || '').toLowerCase();
     return { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', '3gp': 'video/3gpp' }[est] || '';
   };
-  const SOGLIA_LEGGERO = 12 * 1024 * 1024;    // sopra i 12 MB il sito prova ad alleggerire il video prima di inviarlo
-  const MAX_ORIGINALE = 600 * 1024 * 1024;    // oltre non ci si prova nemmeno
 
   // Aggiorna solo la barra (senza ridisegnare la pagina)
   function mostraAvanzamento(id) {
@@ -1010,7 +1008,7 @@
     el.querySelector('progress').value = st.p;
     el.querySelector('.avanza-testo').textContent = testoAvanzamento(st);
   }
-  const testoAvanzamento = st => (st.fase === 'prepara' ? 'Alleggerisco il video… ' : 'Invio al coach… ') + Math.round(st.p * 100) + '%';
+  const testoAvanzamento = st => 'Invio al coach… ' + Math.round(st.p * 100) + '%';
   // Riquadro con la barra, nella cella del video
   const barraAvanzamento = id => {
     const st = inCaricamento.get(id);
@@ -1021,120 +1019,47 @@
   };
   window.addEventListener('beforeunload', e => { if (inCaricamento.size) { e.preventDefault(); e.returnValue = ''; } });
 
-  // Alleggerisce il video (circa 720p): lo riproduce di nascosto e lo registra. Ci mette quanto dura il video.
-  // Se qualcosa non va si lancia un errore e si invia l'originale.
-  async function alleggerisci(file, progresso) {
-    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('alleggerimento non supportato');
-    const formato = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
-      .find(t => MediaRecorder.isTypeSupported(t));
-    if (!formato) throw new Error('nessun formato');
-    const url = URL.createObjectURL(file), v = document.createElement('video');
-    v.src = url; v.playsInline = true; v.preload = 'auto';
-    // deve stare nella pagina (anche se invisibile), altrimenti l'iPhone non lo disegna
-    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
-    document.body.append(v);
-    let audio = null, rec = null, timer;
-    try {
-      await new Promise((ok, ko) => { v.onloadedmetadata = ok; v.onerror = () => ko(new Error('video illeggibile')); setTimeout(() => ko(new Error('apertura lenta')), 15000); });
-      const durata = v.duration;
-      if (!isFinite(durata) || durata <= 0 || !v.videoWidth) throw new Error('durata sconosciuta');
-      const scala = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
-      const tela = document.createElement('canvas');
-      tela.width = Math.round(v.videoWidth * scala / 2) * 2; tela.height = Math.round(v.videoHeight * scala / 2) * 2;
-      const ctx = tela.getContext('2d'), flusso = tela.captureStream(30);
-      try {   // l'audio passa dal video al registratore senza uscire dalle casse
-        audio = new (window.AudioContext || window.webkitAudioContext)();
-        const dest = audio.createMediaStreamDestination();
-        audio.createMediaElementSource(v).connect(dest);
-        dest.stream.getAudioTracks().forEach(t => flusso.addTrack(t));
-      } catch (e) { audio = null; }
-      rec = new MediaRecorder(flusso, { mimeType: formato, videoBitsPerSecond: 1800000, audioBitsPerSecond: 96000 });
-      const pezzi = []; rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
-      const fermato = new Promise(ok => { rec.onstop = ok; });
-      if (audio && audio.state === 'suspended') await audio.resume().catch(() => {});
-      ctx.drawImage(v, 0, 0, tela.width, tela.height);
-      rec.start(1000);
-      await v.play().catch(() => { v.muted = true; return v.play(); });   // se il telefono blocca l'audio: senza audio
-      await new Promise((fatto, ko) => {
-        let chiuso = false;
-        const fine = () => { if (!chiuso) { chiuso = true; fatto(); } };
-        v.onended = fine;
-        timer = setTimeout(() => { chiuso = true; ko(new Error('troppo lento')); }, (durata * 1.6 + 20) * 1000);
-        const fotogramma = () => {
-          if (chiuso) return;
-          ctx.drawImage(v, 0, 0, tela.width, tela.height);
-          progresso(Math.min(1, v.currentTime / durata));
-          if (v.ended || v.currentTime >= durata - 0.05) return fine();
-          if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(fotogramma); else requestAnimationFrame(fotogramma);
-        };
-        fotogramma();
-      });
-      rec.stop(); await fermato;
-      const mime = formato.split(';')[0];
-      return { blob: new Blob(pezzi, { type: mime }), mime, durata };
-    } finally {
-      clearTimeout(timer);
-      if (rec && rec.state !== 'inactive') rec.stop();
-      v.pause(); v.remove(); URL.revokeObjectURL(url);
-      if (audio) audio.close().catch(() => {});
-    }
-  }
-
-  // Invia un file allo storage con la barra di avanzamento; se la rete cade riprova da solo (fino a 3 volte)
+  // Invia un file allo storage mostrando la percentuale.
+  // Se in questo modo non riesce (per qualsiasi motivo), si usa il caricamento normale di Supabase.
   async function inviaFile(cartella, percorso, blob, tipo, progresso) {
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) throw new Error('Sessione scaduta: esci e rientra');
-    const url = SUPABASE_URL + '/storage/v1/object/' + cartella + '/' + percorso.split('/').map(encodeURIComponent).join('/');
-    for (let tentativo = 1; ; tentativo++) {
-      try {
-        return await new Promise((fatto, ko) => {
-          const x = new XMLHttpRequest();
-          x.open('POST', url);
-          x.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
-          x.setRequestHeader('apikey', SUPABASE_CHIAVE);
-          x.setRequestHeader('Content-Type', tipo);
-          x.setRequestHeader('x-upsert', 'true');
-          x.upload.onprogress = e => { if (e.lengthComputable) progresso(e.loaded / e.total); };
-          x.onload = () => {
-            if (x.status < 300) return fatto();
-            let messaggio = 'errore ' + x.status; try { messaggio = JSON.parse(x.responseText).message || messaggio; } catch (e) {}
-            ko(new Error(messaggio));
-          };
-          x.onerror = x.ontimeout = () => ko(Object.assign(new Error('rete'), { rete: true }));
-          x.send(blob);
-        });
-      } catch (e) {
-        if (!e.rete || tentativo >= 3) throw e;
-        progresso(0);
-        await new Promise(r => setTimeout(r, 2000 * tentativo));   // la rete è caduta: riprova
-      }
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) throw new Error('nessuna sessione');
+      const url = SUPABASE_URL + '/storage/v1/object/' + cartella + '/' + percorso.split('/').map(encodeURIComponent).join('/');
+      await new Promise((fatto, ko) => {
+        const x = new XMLHttpRequest();
+        x.open('POST', url);
+        x.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
+        x.setRequestHeader('apikey', SUPABASE_CHIAVE);
+        x.setRequestHeader('Content-Type', tipo);
+        x.setRequestHeader('x-upsert', 'false');
+        x.upload.onprogress = e => { if (e.lengthComputable) progresso(Math.min(0.99, e.loaded / e.total)); };
+        x.onload = () => x.status < 300 ? fatto() : ko(new Error('errore ' + x.status + ' ' + x.responseText));
+        x.onerror = () => ko(new Error('rete'));
+        x.send(blob);
+      });
+    } catch (e) {
+      console.warn('invio con percentuale non riuscito, uso il caricamento normale', e);
+      progresso(0);
+      ok(await sb.storage.from(cartella).upload(percorso, blob, { contentType: tipo, upsert: true }));
     }
+    progresso(1);
   }
 
   async function caricaVideo(es, scelto) {
     if (!scelto || inCaricamento.has(es.id)) return;
     const tipoScelto = tipoVideo(scelto);
     if (!['video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp'].includes(tipoScelto)) { avvisa('Scegli un video .mp4 o .mov'); return; }
-    if (scelto.size > MAX_ORIGINALE) { avvisa('Video troppo lungo (' + formattaPeso(scelto.size) + '): registra una clip più breve'); return; }
-    const stato = { fase: scelto.size > SOGLIA_LEGGERO ? 'prepara' : 'invia', p: 0 };
+    if (scelto.size > MAX_VIDEO) { avvisa('Video troppo pesante (' + formattaPeso(scelto.size) + '): massimo 50 MB. Registra in 1080p e una clip più breve.'); return; }
+    const stato = { p: 0 };
     inCaricamento.set(es.id, stato); disegna();
-    const avanza = (fase, p) => { const cambia = stato.fase !== fase; stato.fase = fase; stato.p = p; if (cambia) disegna(); else mostraAvanzamento(es.id); };
+    const avanza = p => { stato.p = p; mostraAvanzamento(es.id); };
     try {
-      let file = scelto, tipo = tipoScelto, durata = 0;
-      // 1) video pesante: si alleggerisce (se il telefono ci riesce), così si invia molto prima
-      if (scelto.size > SOGLIA_LEGGERO) {
-        try {
-          const leggero = await alleggerisci(scelto, p => avanza('prepara', p));
-          if (leggero.blob.size > 50000 && leggero.blob.size < scelto.size * 0.9) { file = leggero.blob; tipo = leggero.mime; durata = leggero.durata; }
-        } catch (e) { console.warn('alleggerimento non riuscito, invio l\'originale', e); }
-      }
-      if (file.size > MAX_VIDEO) throw Object.assign(new Error('troppo pesante'), { pesante: true });
-      if (!durata) durata = await leggiDurata(file);
-      // 2) invio con la barra
-      avanza('invia', 0);
+      const file = scelto, tipo = tipoScelto;
+      const durata = await leggiDurata(file);
       const estensione = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp' }[tipo] || 'mp4';
       const percorso = io.id + '/' + es.id + '-' + Date.now() + '.' + estensione;
-      await inviaFile('video', percorso, file, tipo, p => avanza('invia', p));
+      await inviaFile('video', percorso, file, tipo, avanza);
       const vecchio = videoPer[es.id];
       ok(await sb.from('video').upsert({
         esercizio_id: es.id, cliente_id: io.id, percorso, nome_file: scelto.name, peso: file.size, durata,
@@ -1143,10 +1068,7 @@
       if (vecchio && vecchio.percorso !== percorso) sb.storage.from('video').remove([vecchio.percorso]).catch(() => {});
       await sb.from('messaggi').insert({ cliente_id: io.id, tipo: 'evento', testo: io.nome + ' ha caricato il video: ' + es.nome });
       avvisa('Video inviato al tuo allenatore');
-    } catch (e) {
-      if (e.pesante) avvisa('Video troppo pesante (' + formattaPeso(scelto.size) + '): massimo 50 MB. Registra in 1080p e una clip più breve.');
-      else errore(e, 'Caricamento video');
-    }
+    } catch (e) { errore(e, 'Caricamento video'); }
     inCaricamento.delete(es.id);
     await ricaricaVideo().catch(() => {}); await ricaricaMessaggi().catch(() => {});
     disegna();
