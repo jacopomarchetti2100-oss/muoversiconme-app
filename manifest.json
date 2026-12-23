@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Muoversi con Me · Area clienti",
+  "short_name": "Muoversi con Me",
+  "description": "Schede, video e chat con il tuo allenatore.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b252e",
+  "theme_color": "#1b252e",
+  "icons": [
+    { "src": "icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

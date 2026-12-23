@@ -8,6 +8,13 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <!-- app installabile (schermata Home): manifest + icone + sw.js -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1b252e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Muoversi con Me">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
   <!-- Font Pulpo da Adobe Fonts (stesso kit della home) -->
   <link rel="stylesheet" href="https://use.typekit.net/axg5mfx.css">
@@ -2343,5 +2350,8 @@
   sb.auth.getSession().then(({ data: { session } }) => session ? entra() : mostraVista('login'));
   sb.auth.onAuthStateChange(evento => { if (evento === 'SIGNED_OUT' && io) esci(); });
   </script>
+<script>/* app installabile: registra sw.js (non salva copie della pagina) */
+if ("serviceWorker" in navigator) addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+</script>
 </body>
 </html>
