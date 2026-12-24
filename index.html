@@ -2512,8 +2512,6 @@
       crea('div', { class: 'editor-fondo' },
         crea('button', { type: 'button', class: 'bottone piccolo secondario',
           onclick: () => { b.righe.push(rigaVuota()); disegnaEditor(b.righe.length - 1); } }, '+ Aggiungi esercizio'),
-        crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => apriLibreria() },
-          'Libreria esercizi', libreriaPronta ? crea('span', { class: 'conta-libreria' }, libreria.length) : null),
         crea('div', { class: 'azioni' },
           crea('button', { type: 'button', class: 'link-testo', onclick: () => { if (confirm('Lasciare le modifiche senza salvarle?')) chiudiEditor(); } }, 'Annulla'),
           crea('button', { type: 'button', class: 'bottone', id: 'salva-scheda', disabled: !!registrazione, onclick: salvaScheda }, icona('spunta'), 'Salva sessione')))));
