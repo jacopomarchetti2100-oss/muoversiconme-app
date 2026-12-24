@@ -659,6 +659,18 @@
     .novita-gruppo .novita-voce { grid-template-columns: minmax(0, 1fr) auto; background: rgba(255, 255, 255, .04); border-left: 3px solid #ff8a1f; }
     @media (max-width: 600px) { .novita-gruppo .novita-voce { grid-template-columns: 1fr; } .novita-gruppo .novita-azioni { grid-column: 1; } }
 
+    .tipo-novita { display: inline-grid; vertical-align: -3px; margin-right: 6px; color: #ff8a1f; }
+    .tipo-novita svg { width: 16px; height: 16px; }
+    .novita-gruppo .novita-voce.messaggio { border-left-color: var(--colore-principale); }
+    .novita-voce.messaggio .tipo-novita { color: var(--colore-principale); }
+    .cliente-voce .conta.messaggi { background: var(--colore-principale); color: #1b252e; display: inline-grid; place-items: center; }
+    .cliente-voce .conta.messaggi svg { width: 12px; height: 12px; }
+    .cliente-voce .conta + .conta { margin-left: 4px; }
+    .chat-vuota { margin: auto; display: grid; gap: 6px; text-align: center; padding: 30px; color: var(--tenue); }
+    .chat-vuota strong { color: var(--testo); font-weight: 500; }
+    #chat-coach:has(> .chat-vuota) { display: flex; }
+    .apri-chat[hidden] { display: none !important; }
+
     /* ====== CLIENTE: solo la settimana in corso ====== */
     .settimana-sola { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
     .settimana-sola .settimana-voce { cursor: default; }
@@ -1115,7 +1127,7 @@
   function esci() {
     if (canale) { sb.removeChannel(canale); canale = null; }
     if (canaleScrive) { try { sb.removeChannel(canaleScrive); } catch (e) {} canaleScrive = null; }
-    clearTimeout(timerControllo); novitaCoach = [];
+    clearTimeout(timerControllo); novitaCoach = []; messaggiNuovi = []; ultimaAttivita = {}; novitaAperte.clear();
     io = allenatore = clienteAttivo = null; clienti = []; libreria = []; libreriaPronta = false; if ($('libreria') && $('libreria').open) $('libreria').close(); esercizi = []; videoPer = {}; sessioni = []; resocontoSessione = {}; messaggi = []; apriMenuFoto(false); document.body.classList.remove("chat-aperta");
     fermaRegistrazione(); settimanaVista = null;
     inModificaScheda = false; bozze.clear(); inModifica.clear(); contati.clear();
@@ -1135,9 +1147,8 @@
       if (io.ruolo === 'coach') {
         await caricaClienti();
         await caricaLibreria();
-        const ricordato = (() => { try { return localStorage.getItem('mcm-cliente-attivo'); } catch (e) { return null; } })();
-        clienteAttivo = (clienti.find(c => c.id === ricordato) || clienti[0] || {}).id || null;
-        settimanaVista = (clienteSel() || {}).settimana || 1;
+        // all'apertura nessun cliente è scelto: è il coach a decidere quale aprire
+        clienteAttivo = null; settimanaVista = null;
       } else {
         allenatore = io.coach_id ? ok(await sb.from('profili').select('*').eq('id', io.coach_id).maybeSingle()) : null;
         clienteAttivo = io.id;
@@ -1174,6 +1185,7 @@
     }
     novitaCoach = righe.filter(r => eserciziNoti.has(r.esercizio_id)).map(v => ({ v, es: eserciziNoti.get(v.esercizio_id) }))
       .sort((a, b) => new Date(b.v.nota_cliente_il || b.v.caricato_il) - new Date(a.v.nota_cliente_il || a.v.caricato_il));
+    await leggiAttivita().catch(e => console.error(e));
   }
   async function caricaDatiCliente() {
     if (!clienteAttivo) { esercizi = []; sessioni = []; videoPer = {}; messaggi = []; disegna(); return; }
@@ -1243,14 +1255,14 @@
       clearTimeout(timerVivo);
       timerVivo = setTimeout(async () => {
         try {
-          await Promise.all([cosa.video && ricaricaVideo(), cosa.chat && ricaricaMessaggi(), cosa.video && io.ruolo === 'coach' && contaDaVedere()]);
+          await Promise.all([cosa.video && ricaricaVideo(), cosa.chat && ricaricaMessaggi(), cosa.video && io.ruolo === 'coach' && contaDaVedere(), cosa.attivita && leggiAttivita()]);
           disegna();
         } catch (e) { console.error(e); }
       }, 250);
     };
     canale = sb.channel('area-' + io.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'video' }, () => aggiorna({ video: true }))
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messaggi' }, p => { if (p.new && p.new.cliente_id === clienteAttivo) aggiorna({ chat: true }); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messaggi' }, p => { if (p.new && p.new.cliente_id === clienteAttivo) aggiorna({ chat: true }); else if (io.ruolo === 'coach') aggiorna({ attivita: true }); })
       .subscribe(stato => {
         vivoAttivo = stato === 'SUBSCRIBED';
         console.info('Aggiornamento dal vivo:', stato);
@@ -1268,7 +1280,7 @@
         try {
           // controlla anche gli esercizi: così la scheda pubblicata dall'allenatore compare da sola
           const firma = () => messaggi.length + '|' + JSON.stringify(Object.values(videoPer).map(v => v.id + v.stato + v.caricato_il + v.commentato_il + v.commento_audio + v.nota_cliente + v.commento_letto_il)) + '|' + JSON.stringify(daVederePer)
-            + '|' + novitaCoach.map(x => x.v.id + x.v.nota_cliente).join()
+            + '|' + novitaCoach.map(x => x.v.id + x.v.nota_cliente).join() + '|' + messaggiNuovi.map(m => m.id).join() + '|' + JSON.stringify(ultimaAttivita)
             + '|' + JSON.stringify(resocontoSessione) + '|' + io.settimana + '|' + JSON.stringify(sessioni.map(s => [s.id, s.settimana, s.ordine, s.nome, s.colore]))
             + '|' + JSON.stringify(esercizi.map(e => [e.id, e.settimana, e.sessione_id, e.ordine, e.nome, e.nota, e.serie, e.recupero, e.nota_audio, e.esempio, e.link]));
           const prima = firma();
@@ -1587,40 +1599,86 @@
 
   let novitaCoach = [];            // [{ v, es }] video da vedere di tutti i clienti
   const novitaAperte = new Set();  // clienti aperti nel riquadro delle notifiche (coach)
+  let messaggiNuovi = [];          // messaggi dei clienti che il coach non ha ancora letto
+  let ultimaAttivita = {};         // cliente_id → quando ha fatto l'ultima cosa (messaggio, video, nota)
+  const lettaDa = cid => { try { return localStorage.getItem('mcm-chat-letta-' + io.id + '-' + cid) || ''; } catch (e) { return ''; } };
+  // per il coach: messaggi non letti di tutti i clienti + attività più recente di ciascuno (per l'ordine della lista)
+  async function leggiAttivita() {
+    const ids = clienti.map(c => c.id);
+    if (!ids.length) { messaggiNuovi = []; ultimaAttivita = {}; return; }
+    const [me, vi] = await Promise.all([
+      sb.from('messaggi').select('id, cliente_id, autore_id, tipo, testo, inviato_il').in('cliente_id', ids).order('inviato_il', { ascending: false }).limit(400),
+      sb.from('video').select('cliente_id, caricato_il, nota_cliente_il').in('cliente_id', ids).order('caricato_il', { ascending: false }).limit(400),
+    ]);
+    const msg = me.error ? [] : me.data || [], vid = vi.error ? [] : vi.data || [];
+    const attivita = {}, segna = (cid, t) => { const ms = new Date(t).getTime(); if (ms && (!attivita[cid] || ms > attivita[cid])) attivita[cid] = ms; };
+    for (const m of msg) if (m.autore_id === m.cliente_id) segna(m.cliente_id, m.inviato_il);
+    for (const v of vid) { segna(v.cliente_id, v.caricato_il); if (v.nota_cliente_il) segna(v.cliente_id, v.nota_cliente_il); }
+    ultimaAttivita = attivita;
+    // non letti: scritti dal cliente (non gli avvisi automatici) dopo l'ultima volta che il coach ha aperto quella chat;
+    // se su questo dispositivo la chat non è mai stata aperta, quelli degli ultimi 7 giorni
+    const settimanaFa = new Date(Date.now() - 7 * 864e5).toISOString();
+    messaggiNuovi = msg.filter(m => m.autore_id === m.cliente_id && m.tipo !== 'evento' && m.inviato_il > (lettaDa(m.cliente_id) || settimanaFa))
+      .filter(m => !(m.cliente_id === clienteAttivo && chatVisibile()));
+  }
+  // la chat del cliente scelto è davanti agli occhi del coach (di lato sul computer, aperta sul telefono)
+  const chatVisibile = () => !!clienteAttivo && (chatAlLato() || document.body.classList.contains('chat-aperta'));
+  async function apriChatDi(cid) {
+    if (clienteAttivo !== cid) { await scegliCliente(cid); if (clienteAttivo !== cid) return; }
+    if (!chatAlLato()) apriChat(true);
+    else { const t = $('chat-coach').querySelector('textarea'); if (t) t.focus(); }
+    messaggiNuovi = messaggiNuovi.filter(m => m.cliente_id !== cid); disegnaNovitaCoach();
+  }
   const eserciziNoti = new Map();  // esercizio_id → { nome, settimana } (per non richiederli ogni volta)
   function disegnaNovitaCoach() {
     const box = $('coach-novita');
-    const lista = novitaCoach.filter(x => clienti.some(c => c.id === x.v.cliente_id));
-    box.hidden = !lista.length;
-    if (!lista.length) { box.replaceChildren(); return; }
-    // divise per cliente: ogni cliente è una riga che si apre e si chiude (accordion)
-    const gruppi = new Map();
-    for (const x of lista) { if (!gruppi.has(x.v.cliente_id)) gruppi.set(x.v.cliente_id, []); gruppi.get(x.v.cliente_id).push(x); }
-    const quando = ({ v }) => new Date(!videoNuovo(v) && v.nota_cliente_il ? v.nota_cliente_il : v.caricato_il);
-    const ordinati = [...gruppi.entries()].sort((a, b) => Math.max(...b[1].map(quando)) - Math.max(...a[1].map(quando)));   // prima chi ha scritto per ultimo
+    const conCliente = id => clienti.some(c => c.id === id);
+    const video = novitaCoach.filter(x => conCliente(x.v.cliente_id));
+    const msg = messaggiNuovi.filter(m => conCliente(m.cliente_id));
+    const totale = video.length + msg.length;
+    box.hidden = !totale;
+    if (!totale) { box.replaceChildren(); return; }
+    // divise per cliente: ogni cliente è una riga che si apre e si chiude (accordion); dentro video e messaggi
+    const quandoVideo = v => new Date(!videoNuovo(v) && v.nota_cliente_il ? v.nota_cliente_il : v.caricato_il);
+    const gruppi = new Map(), gruppo = id => { if (!gruppi.has(id)) gruppi.set(id, []); return gruppi.get(id); };
+    for (const x of video) gruppo(x.v.cliente_id).push({ tipo: 'video', quando: quandoVideo(x.v), ...x });
+    for (const m of msg) gruppo(m.cliente_id).push({ tipo: 'messaggio', quando: new Date(m.inviato_il), m });
+    for (const voci of gruppi.values()) voci.sort((a, b) => b.quando - a.quando);
+    const ordinati = [...gruppi.entries()].sort((a, b) => b[1][0].quando - a[1][0].quando);   // prima chi ha scritto per ultimo
+    const conta = (n, uno, tanti) => n === 1 ? '1 ' + uno : n + ' ' + tanti;
+    const titolo = [video.length ? conta(video.length, 'video da vedere', 'video da vedere') : '', msg.length ? conta(msg.length, 'messaggio nuovo', 'messaggi nuovi') : ''].filter(Boolean).join(' · ')
+      + (gruppi.size > 1 ? ' · ' + gruppi.size + ' clienti' : '');
+    const tuttiAperti = ordinati.every(([id]) => novitaAperte.has(id));
     box.replaceChildren(
       crea('div', { class: 'novita-testa' },
-        crea('strong', null, (lista.length === 1 ? '1 video da vedere' : lista.length + ' video da vedere') + (gruppi.size > 1 ? ' · ' + gruppi.size + ' clienti' : '')),
+        crea('strong', null, titolo),
         gruppi.size > 1 ? crea('button', { type: 'button', class: 'link-testo', onclick: () => {
-          const tutti = ordinati.every(([id]) => novitaAperte.has(id));
-          ordinati.forEach(([id]) => tutti ? novitaAperte.delete(id) : novitaAperte.add(id)); disegnaNovitaCoach();
-        } }, ordinati.every(([id]) => novitaAperte.has(id)) ? 'Chiudi tutti' : 'Apri tutti') : null),
+          ordinati.forEach(([id]) => tuttiAperti ? novitaAperte.delete(id) : novitaAperte.add(id)); disegnaNovitaCoach();
+        } }, tuttiAperti ? 'Chiudi tutti' : 'Apri tutti') : null),
       crea('div', { class: 'novita-gruppi' }, ordinati.map(([id, voci]) => {
         const c = clienti.find(x => x.id === id), nome = (c && c.nome) || 'Cliente', aperto = novitaAperte.has(id), idLista = 'novita-di-' + id;
-        const ultima = voci.map(quando).sort((a, b) => b - a)[0];
+        const nv = voci.filter(x => x.tipo === 'video').length, nm = voci.length - nv;
         return crea('section', { class: 'novita-gruppo' + (aperto ? ' aperto' : '') },
           crea('button', { type: 'button', class: 'novita-cliente', 'aria-expanded': String(aperto), 'aria-controls': idLista,
             onclick: () => { aperto ? novitaAperte.delete(id) : novitaAperte.add(id); disegnaNovitaCoach(); } },
             avatar(c || { nome }, 'arancio'),
-            crea('span', { class: 'novita-nome' }, crea('strong', null, nome), crea('small', { class: 'meta' }, 'ultimo ' + formattaOra(ultima))),
+            crea('span', { class: 'novita-nome' }, crea('strong', null, nome),
+              crea('small', { class: 'meta' }, [nv ? conta(nv, 'video', 'video') : '', nm ? conta(nm, 'messaggio', 'messaggi') : ''].filter(Boolean).join(' · ') + ' · ultimo ' + formattaOra(voci[0].quando))),
             crea('span', { class: 'conta-novita' }, voci.length),
             crea('span', { class: 'freccia', 'aria-hidden': 'true', svg: ICONE.giu })),
-          crea('ul', { class: 'novita-lista', id: idLista, hidden: !aperto }, voci.map(({ v, es }) => {
-            const soloNota = !videoNuovo(v);
+          crea('ul', { class: 'novita-lista', id: idLista, hidden: !aperto }, voci.map(x => {
+            if (x.tipo === 'messaggio') return crea('li', { class: 'novita-voce messaggio' },
+              crea('div', { class: 'novita-corpo' },
+                crea('p', { class: 'chi' }, crea('span', { class: 'tipo-novita', 'aria-hidden': 'true', svg: ICONE.chat }), 'Messaggio in chat'),
+                crea('p', { class: 'meta' }, formattaOra(x.m.inviato_il)),
+                crea('p', { class: 'novita-testo' }, (x.m.testo || '').length > 220 ? x.m.testo.slice(0, 220) + '…' : (x.m.testo || '(messaggio vocale o allegato)'))),
+              crea('div', { class: 'novita-azioni' },
+                crea('button', { type: 'button', class: 'bottone piccolo', onclick: () => apriChatDi(id) }, 'Rispondi')));
+            const { v, es } = x, soloNota = !videoNuovo(v);
             return crea('li', { class: 'novita-voce' },
               crea('div', { class: 'novita-corpo' },
                 crea('p', { class: 'chi' }, soloNota ? 'Nota su ' : 'Video di ', crea('strong', null, es.nome)),
-                crea('p', { class: 'meta' }, 'Mese ' + meseDi(es.settimana || 1) + ' · Sett. ' + settimanaNelMese(es.settimana || 1) + ' · ' + formattaOra(quando({ v }))),
+                crea('p', { class: 'meta' }, 'Mese ' + meseDi(es.settimana || 1) + ' · Sett. ' + settimanaNelMese(es.settimana || 1) + ' · ' + formattaOra(x.quando)),
                 v.nota_cliente ? crea('p', { class: 'novita-testo' }, '“' + v.nota_cliente + '”') : null),
               crea('div', { class: 'novita-azioni' },
                 crea('button', { type: 'button', class: 'bottone piccolo', onclick: () => apriNovita(v, es) }, 'Apri')));
@@ -1862,14 +1920,17 @@
 
   function disegnaListaClienti() {
     const nav = $('lista-clienti');
+    // in ordine di attività: in cima chi ha scritto o caricato qualcosa per ultimo; chi non ha mai fatto nulla, in fondo per nome
+    const inOrdine = [...clienti].sort((a, b) => (ultimaAttivita[b.id] || 0) - (ultimaAttivita[a.id] || 0) || (a.nome || '').localeCompare(b.nome || '', 'it'));
     nav.replaceChildren(crea('p', { class: 'occhiello' }, 'I tuoi clienti'),
-      ...clienti.map(c => {
-        const n = daVederePer[c.id] || 0, attivo = c.id === clienteAttivo;
+      ...inOrdine.map(c => {
+        const n = daVederePer[c.id] || 0, attivo = c.id === clienteAttivo, nm = messaggiNuovi.filter(m => m.cliente_id === c.id).length;
         return crea('button', { type: 'button', class: 'cliente-voce' + (attivo ? ' attivo' : '') + (n ? ' da-vedere' : ''), 'aria-current': attivo ? 'true' : null,
           onclick: () => scegliCliente(c.id) },
           avatar(c),
           crea('span', null, c.nome || 'Senza nome'),
-          n ? crea('span', { class: 'conta', title: n + ' video da vedere' }, n) : null);
+          n ? crea('span', { class: 'conta', title: n + ' video da vedere' }, n) : null,
+          nm ? crea('span', { class: 'conta messaggi', title: nm + (nm === 1 ? ' messaggio nuovo' : ' messaggi nuovi'), svg: ICONE.chat }) : null);
       }));
     // sul telefono la banda scorre fino al cliente scelto
     const scelto = nav.querySelector('.cliente-voce.attivo');
@@ -2013,8 +2074,11 @@
     if (inModificaScheda) return;          // l'editor della scheda non si ridisegna mentre l'allenatore scrive
     const box = $('dettaglio-coach'), c = clienteSel();
     if (!c) {
-      box.replaceChildren(crea('div', { class: 'vuoto' }, crea('strong', null, 'Non hai ancora clienti assegnati.'),
-        'Assegnali dal pannello Supabase (colonna coach_id nella tabella profili), poi ricarica la pagina.'));
+      box.replaceChildren(clienti.length
+        ? crea('div', { class: 'vuoto scegli-cliente' }, crea('strong', null, 'Scegli un cliente'),
+            'Tocca il nome di un cliente qui sopra per aprire la sua scheda e la chat.')
+        : crea('div', { class: 'vuoto' }, crea('strong', null, 'Non hai ancora clienti assegnati.'),
+            'Assegnali dal pannello Supabase (colonna coach_id nella tabella profili), poi ricarica la pagina.'));
       return;
     }
     const attivo = document.activeElement, idAttivo = attivo && attivo.dataset && attivo.dataset.feedback;
@@ -2796,6 +2860,10 @@
   function segnaChatLetta() {
     const ultimo = messaggi.length ? messaggi[messaggi.length - 1].inviato_il : '';
     try { if (ultimo) localStorage.setItem(chiaveLetta(), ultimo); } catch (e) {}
+    // coach: i messaggi di questo cliente spariscono subito dalle notifiche
+    if (io && io.ruolo === 'coach' && messaggiNuovi.some(m => m.cliente_id === clienteAttivo)) {
+      messaggiNuovi = messaggiNuovi.filter(m => m.cliente_id !== clienteAttivo); disegnaNovitaCoach();
+    }
   }
   function aggiornaBottoneChat() {
     if (!io) return;
@@ -2855,8 +2923,14 @@
     if (io.ruolo === 'coach') {
       disegnaCoach();
       const c = clienteSel();
-      $('chat-coach').hidden = !c;
-      if (c) disegnaChat($('chat-coach'), c.nome || 'Cliente', 'Cliente');
+      const chat = $('chat-coach');
+      $('apri-chat').hidden = !c;                       // niente pulsante della chat finché non scegli un cliente
+      document.body.classList.toggle('senza-cliente', !c);
+      if (c) { chat.hidden = false; disegnaChat(chat, c.nome || 'Cliente', 'Cliente'); }
+      else if (chat.dataset.pronta !== 'vuota') {      // riquadro della chat vuoto finché non scegli un cliente
+        chat.dataset.pronta = 'vuota'; contati.delete('chat-coach');
+        chat.replaceChildren(crea('div', { class: 'chat-vuota' }, crea('strong', null, 'Nessuna chat aperta'), crea('span', null, 'Scegli un cliente per vedere i suoi messaggi.')));
+      }
     } else {
       disegnaCliente();
       disegnaChat($('chat-cliente'), nomeAllenatore(), 'Il tuo allenatore');
