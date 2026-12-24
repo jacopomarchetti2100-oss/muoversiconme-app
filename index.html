@@ -643,6 +643,42 @@
     .sessione.chiusa .meta { white-space: nowrap; }
     .sessione.chiusa .resoconto-coach { flex-wrap: nowrap; white-space: nowrap; }
     @media (max-width: 600px) { .sessione.chiusa .resoconto-coach, .sessione.chiusa .sessione-testa > .meta { display: none; } }
+    /* ====== LIBRERIA ESERCIZI: suggerimenti sotto "Esercizio" + finestra della libreria ====== */
+    .con-suggerimenti { position: relative; }
+    .suggerimenti { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none;
+      background: var(--superficie-2); border: 1px solid var(--linea); border-radius: 6px; box-shadow: 0 12px 28px rgba(0,0,0,.35); max-height: 290px; overflow-y: auto; }
+    .suggerimenti[hidden] { display: none; }
+    .suggerimenti li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 4px; cursor: pointer; color: var(--testo); font-size: .95rem; }
+    .suggerimenti li:hover, .suggerimenti li.attiva { background: color-mix(in srgb, var(--colore-principale) 22%, transparent); }
+    .sugg-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sugg-link { flex: none; font-size: .72rem; color: var(--colore-principale); }
+    .sugg-link.senza { color: var(--tenue); }
+    .editor-link input.appena-messo { animation: link-messo 1.4s ease-out; }
+    @keyframes link-messo { from { border-color: var(--colore-principale); box-shadow: 0 0 0 3px color-mix(in srgb, var(--colore-principale) 35%, transparent); } }
+    .conta-libreria { margin-left: 8px; padding: 1px 7px; border-radius: 99px; background: var(--linea); font-size: .75rem; }
+    dialog.libreria { width: min(720px, 94vw); max-height: 88vh; display: none; flex-direction: column; }
+    dialog.libreria[open] { display: flex; }
+    .lib-guscio { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+    .lib-corpo { padding: 0 18px 18px; overflow-y: auto; display: grid; gap: 12px; }
+    .lib-barra { display: flex; gap: 10px; flex-wrap: wrap; }
+    .lib-corpo input { padding: 10px 12px; border-radius: 4px; border: 1px solid var(--linea); background: var(--superficie); color: var(--testo); font: inherit; font-size: .95rem; min-width: 0; }
+    .lib-corpo input:focus { outline: none; border-color: var(--colore-principale); }
+    .lib-cerca { flex: 1 1 220px; }
+    .lib-aggiungi { display: grid; grid-template-columns: 1.2fr 1.5fr auto; gap: 8px; padding: 12px; border-radius: 6px; background: var(--superficie); }
+    .lib-elenco { list-style: none; margin: 0; padding: 0; }
+    .lib-riga { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--linea); }
+    .lib-testo { display: grid; gap: 2px; min-width: 0; }
+    .lib-testo strong { font-weight: 500; overflow-wrap: anywhere; }
+    .lib-testo a { color: var(--colore-principale); text-decoration: none; }
+    .lib-riga .azioni { flex: none; display: flex; align-items: center; gap: 10px; }
+    .lib-riga.in-modifica { align-items: flex-start; }
+    .lib-campi { display: grid; gap: 6px; flex: 1; }
+    .lib-piede:empty { display: none; }
+    @media (max-width: 600px) {
+      .lib-aggiungi { grid-template-columns: 1fr; }
+      .lib-riga.in-modifica { flex-direction: column; align-items: stretch; }
+      dialog.libreria { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -756,6 +792,8 @@
   let io = null;            // il mio profilo { id, nome, ruolo, settimana, obiettivo, coach_id }
   let allenatore = null;    // per il cliente: { id, nome }
   let clienti = [];         // per l'allenatore: i suoi clienti
+  let libreria = [];        // per l'allenatore: la sua libreria esercizi [{ id, nome, link }] (SQL 10)
+  let libreriaPronta = false; // false = tabella non ancora creata
   let daVederePer = {};     // per l'allenatore: video da vedere per cliente
   let clienteAttivo = null; // di chi sto guardando scheda, video e chat
   let esercizi = [];
@@ -1023,7 +1061,7 @@
     if (canale) { sb.removeChannel(canale); canale = null; }
     if (canaleScrive) { try { sb.removeChannel(canaleScrive); } catch (e) {} canaleScrive = null; }
     clearTimeout(timerControllo); novitaCoach = [];
-    io = allenatore = clienteAttivo = null; clienti = []; esercizi = []; videoPer = {}; sessioni = []; resocontoSessione = {}; messaggi = []; apriMenuFoto(false); document.body.classList.remove("chat-aperta");
+    io = allenatore = clienteAttivo = null; clienti = []; libreria = []; libreriaPronta = false; if ($('libreria') && $('libreria').open) $('libreria').close(); esercizi = []; videoPer = {}; sessioni = []; resocontoSessione = {}; messaggi = []; apriMenuFoto(false); document.body.classList.remove("chat-aperta");
     fermaRegistrazione(); settimanaVista = null;
     inModificaScheda = false; bozze.clear(); inModifica.clear(); contati.clear();
     for (const box of [$('chat-cliente'), $('chat-coach')]) { box.replaceChildren(); delete box.dataset.pronta; }
@@ -1041,6 +1079,7 @@
       $('utente-ruolo').textContent = '';
       if (io.ruolo === 'coach') {
         await caricaClienti();
+        await caricaLibreria();
         const ricordato = (() => { try { return localStorage.getItem('mcm-cliente-attivo'); } catch (e) { return null; } })();
         clienteAttivo = (clienti.find(c => c.id === ricordato) || clienti[0] || {}).id || null;
         settimanaVista = (clienteSel() || {}).settimana || 1;
@@ -2097,6 +2136,7 @@
     const input = crea('input', { type: 'url', inputmode: 'url', autocomplete: 'off', value: r.link || '', placeholder: 'Incolla qui il link di Google Drive', 'aria-label': 'Link di esempio (Google Drive)' });
     let attesa;
     input.addEventListener('input', () => { r.link = input.value; clearTimeout(attesa); attesa = setTimeout(aggiorna, 350); });
+    impostaLink.set(r, v => { r.link = v; input.value = v; aggiorna(); input.classList.remove('appena-messo'); void input.offsetWidth; input.classList.add('appena-messo'); });
     aggiorna();
     const parti = [crea('span', { class: 'titolo' }, 'Link di Google Drive'), input, anteprima];
     // esempi caricati prima che ci fossero i link: si possono guardare o togliere
@@ -2104,6 +2144,275 @@
       crea('button', { type: 'button', class: 'link-testo', onclick: () => mostraNelLettore('esempi', r.esempio.percorso, r.esempio.tipo, 'Esempio') }, 'Guarda'),
       crea('button', { type: 'button', class: 'link-testo', onclick: () => { r.esempioTolto = true; disegnaEditor(); } }, 'Togli')));
     return crea('div', { class: 'editor-link largo' }, parti);
+  }
+
+  /* ===================== LIBRERIA ESERCIZI (solo coach, ognuno la sua · SQL 10) ===================== */
+  const impostaLink = new WeakMap();   // riga dell'editor → funzione che riempie il suo campo link
+  const chiaveNome = s => (s || '').trim().toLowerCase();
+  const semplifica = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const dallaLibreria = nome => libreria.find(e => chiaveNome(e.nome) === chiaveNome(nome));
+
+  async function caricaLibreria() {
+    const { data, error } = await sb.from('libreria_esercizi').select('id, nome, link').order('nome');
+    libreriaPronta = !error; libreria = error ? [] : data || [];
+  }
+  // cerca anche a pezzi e senza accenti: "squ mur" trova "Squat al muro"; prima quelli che iniziano così
+  function suggerimenti(testo) {
+    const q = semplifica(testo); if (!q) return [];
+    const parole = q.split(' ');
+    return libreria.map(e => ({ e, n: semplifica(e.nome) }))
+      .filter(x => parole.every(p => x.n.includes(p)))
+      .sort((a, b) => (b.n.startsWith(q) - a.n.startsWith(q)) || a.e.nome.localeCompare(b.e.nome, 'it'))
+      .slice(0, 8).map(x => x.e);
+  }
+
+  // campo "Esercizio" con i suggerimenti della libreria; scegliendone uno arriva anche il link (se la riga non ne ha già uno)
+  function campoNomeEsercizio(r, i) {
+    const idLista = 'suggerimenti-' + i;
+    const input = crea('input', { value: r.nome || '', placeholder: 'es. Squat al muro', 'data-riga': i, autocomplete: 'off', autocapitalize: 'sentences',
+      role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': idLista });
+    const lista = crea('ul', { class: 'suggerimenti', id: idLista, role: 'listbox', hidden: true });
+    let voci = [], attiva = -1;
+    const chiudi = () => { lista.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); attiva = -1; };
+    const evidenzia = n => {
+      attiva = n;
+      [...lista.children].forEach((li, k) => { li.classList.toggle('attiva', k === n); li.setAttribute('aria-selected', k === n); });
+      if (n >= 0) { input.setAttribute('aria-activedescendant', idLista + '-' + n); lista.children[n].scrollIntoView({ block: 'nearest' }); }
+      else input.removeAttribute('aria-activedescendant');
+    };
+    const mettiLink = e => {
+      if (!e || !e.link || (r.link || '').trim()) return false;
+      const metti = impostaLink.get(r); if (metti) metti(e.link); else r.link = e.link;
+      return true;
+    };
+    const scegli = e => {
+      r.nome = input.value = e.nome; chiudi();
+      if (mettiLink(e)) avvisa('Link di «' + e.nome + '» inserito dalla libreria');
+      const prossimo = input.closest('.editor-campi').querySelectorAll('input, textarea')[1];
+      if (prossimo) prossimo.focus();
+    };
+    const mostra = () => {
+      voci = suggerimenti(input.value);
+      // se ho già scritto esattamente quel nome e il link c'è già, non serve la tendina
+      if (voci.length === 1 && chiaveNome(voci[0].nome) === chiaveNome(input.value) && ((r.link || '').trim() || !voci[0].link)) voci = [];
+      lista.replaceChildren(...voci.map((e, k) => crea('li', { id: idLista + '-' + k, role: 'option', 'aria-selected': 'false',
+        onpointerdown: ev => ev.preventDefault(),          // il campo non perde il fuoco
+        onclick: () => scegli(e) },
+        crea('span', { class: 'sugg-nome' }, e.nome),
+        crea('span', { class: 'sugg-link' + (e.link ? '' : ' senza') }, e.link ? 'con link' : 'senza link'))));
+      lista.hidden = !voci.length; input.setAttribute('aria-expanded', String(!!voci.length)); attiva = -1;
+    };
+    input.addEventListener('input', () => { r.nome = input.value; mostra(); });
+    input.addEventListener('focus', () => { if (input.value.trim()) mostra(); });
+    input.addEventListener('keydown', ev => {
+      if (lista.hidden) return;
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); evidenzia((attiva + 1) % voci.length); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); evidenzia(attiva <= 0 ? voci.length - 1 : attiva - 1); }
+      else if (ev.key === 'Enter' && attiva >= 0) { ev.preventDefault(); scegli(voci[attiva]); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); chiudi(); }
+    });
+    // anche senza toccare il suggerimento: se il nome scritto è identico a uno della libreria, il link arriva lo stesso
+    input.addEventListener('blur', () => {
+      chiudi(); const e = dallaLibreria(input.value); if (!e) return;
+      if (input.value !== e.nome) r.nome = input.value = e.nome;   // "burpees" → "Burpees", come in libreria
+      if (mettiLink(e)) avvisa('Link di «' + e.nome + '» inserito dalla libreria');
+    });
+    return crea('label', { class: 'campo campo-esercizio' }, 'Esercizio', crea('div', { class: 'con-suggerimenti' }, input, lista));
+  }
+
+  // quando salvo una sessione: gli esercizi con link che la libreria non ha ancora entrano da soli
+  async function imparaDallaScheda(righe) {
+    if (!libreriaPronta) return;
+    const visti = new Set(), nuovi = [];
+    for (const r of righe) {
+      const k = chiaveNome(r.nome), link = (r.link || '').trim();
+      if (!k || !/^https?:\/\//i.test(link) || visti.has(k) || dallaLibreria(r.nome)) continue;
+      visti.add(k); nuovi.push({ nome: r.nome.trim(), link });
+    }
+    if (!nuovi.length) return;
+    const { error } = await sb.from('libreria_esercizi').upsert(nuovi, { onConflict: 'coach_id,chiave', ignoreDuplicates: true });
+    if (!error) { await caricaLibreria(); avvisa(nuovi.length === 1 ? '«' + nuovi[0].nome + '» aggiunto alla libreria' : nuovi.length + ' esercizi aggiunti alla libreria'); }
+  }
+
+  /* ---------- finestra "Libreria esercizi": cerca, aggiungi, modifica, importa da Excel ---------- */
+  let cercaLibreria = '', inModificaLib = null;
+  function finestraLibreria() {
+    let d = $('libreria');
+    if (d) return d;
+    d = crea('dialog', { class: 'lettore libreria', id: 'libreria', 'aria-labelledby': 'libreria-titolo' });
+    d.append(crea('div', { class: 'lib-guscio' }));   // si ridisegna solo questo: l'avviso aggiunto dopo resta
+    d.addEventListener('close', () => { document.body.append($('avviso')); inModificaLib = null; const n = document.querySelector('.conta-libreria'); if (n) n.textContent = libreria.length; });
+    document.body.append(d);
+    return d;
+  }
+  function apriLibreria() {
+    const d = finestraLibreria(); cercaLibreria = ''; inModificaLib = null;
+    disegnaLibreria();
+    if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+    d.append($('avviso'));   // gli avvisi restano visibili sopra la finestra
+    const c = d.querySelector('.lib-cerca'); if (c && matchMedia('(hover: hover)').matches) c.focus();
+  }
+  function disegnaLibreria() {
+    const d = finestraLibreria(), guscio = d.querySelector('.lib-guscio');
+    const testa = crea('div', { class: 'lettore-testa' },
+      crea('strong', { id: 'libreria-titolo' }, 'Libreria esercizi', libreriaPronta ? crea('span', { class: 'meta' }, ' · ' + libreria.length) : null),
+      crea('button', { type: 'button', class: 'chiudi', onclick: () => d.close() }, 'Chiudi ✕'));
+    if (!libreriaPronta) {
+      guscio.replaceChildren(testa, crea('div', { class: 'lib-corpo' }, crea('p', { class: 'meta' },
+        'La libreria non è ancora attiva: va eseguito una volta il file supabase/10-libreria-esercizi.sql nel pannello di Supabase.')));
+      return;
+    }
+    // ricerca
+    const cerca = crea('input', { type: 'search', class: 'lib-cerca', placeholder: 'Cerca un esercizio…', value: cercaLibreria, 'aria-label': 'Cerca nella libreria' });
+    cerca.addEventListener('input', () => { cercaLibreria = cerca.value; disegnaElenco(); });
+    // importa
+    const file = crea('input', { type: 'file', accept: '.xlsx,.xls,.csv,.tsv,.txt', hidden: true });
+    file.addEventListener('change', () => { const f = file.files[0]; file.value = ''; if (f) importaLibreria(f); });
+    const importa = crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => file.click() }, icona('carica'), 'Importa da Excel');
+    // aggiungi a mano
+    const nNome = crea('input', { placeholder: 'Nome esercizio', 'aria-label': 'Nome del nuovo esercizio', maxlength: 200 });
+    const nLink = crea('input', { type: 'url', inputmode: 'url', placeholder: 'Link di Google Drive (facoltativo)', 'aria-label': 'Link del nuovo esercizio' });
+    const aggiungi = crea('form', { class: 'lib-aggiungi' }, nNome, nLink, crea('button', { type: 'submit', class: 'bottone piccolo' }, '+ Aggiungi'));
+    aggiungi.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const nome = nNome.value.trim(), link = nLink.value.trim();
+      if (!nome) { nNome.focus(); return; }
+      if (dallaLibreria(nome)) { avvisa('«' + nome + '» c\'è già: cercalo e modificalo'); cerca.value = cercaLibreria = nome; disegnaElenco(); return; }
+      try { ok(await sb.from('libreria_esercizi').insert({ nome, link: link || null })); await caricaLibreria(); disegnaLibreria(); avvisa('«' + nome + '» aggiunto'); }
+      catch (e) { errore(e, 'Libreria'); }
+    });
+    const elenco = crea('ul', { class: 'lib-elenco' });
+    const piede = crea('p', { class: 'meta lib-piede' });
+    function disegnaElenco() {
+      const q = semplifica(cercaLibreria), parole = q ? q.split(' ') : [];
+      const trovati = libreria.filter(e => parole.every(p => semplifica(e.nome).includes(p)));
+      const mostrati = trovati.slice(0, 200);
+      elenco.replaceChildren(...mostrati.map(rigaLibreria));
+      piede.textContent = !libreria.length ? 'La libreria è vuota: importa il tuo file Excel o aggiungi gli esercizi qui sopra. Anche gli esercizi con link che salvi nelle sessioni entrano da soli.'
+        : !trovati.length ? 'Nessun esercizio trovato.'
+        : trovati.length > mostrati.length ? 'Ne mostro 200 su ' + trovati.length + ': cerca per trovare gli altri.' : '';
+    }
+    function rigaLibreria(e) {
+      if (inModificaLib === e.id) {
+        const mNome = crea('input', { value: e.nome, 'aria-label': 'Nome', maxlength: 200 });
+        const mLink = crea('input', { type: 'url', inputmode: 'url', value: e.link || '', placeholder: 'Link (facoltativo)', 'aria-label': 'Link' });
+        const salva = async () => {
+          const nome = mNome.value.trim(), link = mLink.value.trim();
+          if (!nome) { mNome.focus(); return; }
+          const doppio = dallaLibreria(nome); if (doppio && doppio.id !== e.id) { avvisa('C\'è già un esercizio con questo nome'); return; }
+          try { ok(await sb.from('libreria_esercizi').update({ nome, link: link || null }).eq('id', e.id)); inModificaLib = null; await caricaLibreria(); disegnaElenco(); }
+          catch (err) { errore(err, 'Libreria'); }
+        };
+        [mNome, mLink].forEach(x => x.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); salva(); } }));
+        setTimeout(() => mNome.focus(), 0);
+        return crea('li', { class: 'lib-riga in-modifica' }, crea('div', { class: 'lib-campi' }, mNome, mLink),
+          crea('div', { class: 'azioni' },
+            crea('button', { type: 'button', class: 'link-testo', onclick: () => { inModificaLib = null; disegnaElenco(); } }, 'Annulla'),
+            crea('button', { type: 'button', class: 'bottone piccolo', onclick: salva }, 'Salva')));
+      }
+      return crea('li', { class: 'lib-riga' },
+        crea('div', { class: 'lib-testo' }, crea('strong', null, e.nome),
+          e.link ? crea('a', { href: e.link, target: '_blank', rel: 'noopener', class: 'meta' }, 'Apri il link ↗') : crea('span', { class: 'meta' }, 'senza link')),
+        crea('div', { class: 'azioni' },
+          crea('button', { type: 'button', class: 'link-testo', onclick: () => { inModificaLib = e.id; disegnaElenco(); } }, 'Modifica'),
+          crea('button', { type: 'button', class: 'tasto elimina', title: 'Togli dalla libreria', 'aria-label': 'Togli ' + e.nome + ' dalla libreria',
+            onclick: async () => {
+              if (!confirm('Togliere «' + e.nome + '» dalla libreria? Le sessioni già fatte non cambiano.')) return;
+              try { ok(await sb.from('libreria_esercizi').delete().eq('id', e.id)); await caricaLibreria(); disegnaLibreria(); }
+              catch (err) { errore(err, 'Libreria'); }
+            } }, '✕')));
+    }
+    disegnaElenco();
+    guscio.replaceChildren(testa, crea('div', { class: 'lib-corpo' },
+      crea('div', { class: 'lib-barra' }, cerca, importa, file),
+      aggiungi, elenco, piede));
+  }
+
+  /* ---------- importazione da Excel / CSV (es. il file scaricato da Google Drive) ---------- */
+  function caricaScript(src) {
+    return new Promise((fatto, errore) => { const s = document.createElement('script'); s.src = src; s.onload = fatto; s.onerror = () => errore(new Error('Non riesco a scaricare il lettore Excel: controlla la connessione')); document.head.append(s); });
+  }
+  // CSV con virgola, punto e virgola o tab; rispetta le virgolette
+  function leggiCSV(testo) {
+    testo = testo.replace(/^﻿/, '');
+    const primaRiga = testo.split(/\r?\n/)[0] || '';
+    const sep = ['\t', ';', ','].map(s => [s, primaRiga.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
+    const righe = []; let riga = [], cella = '', virgolette = false;
+    for (let k = 0; k < testo.length; k++) {
+      const ch = testo[k];
+      if (virgolette) { if (ch === '"') { if (testo[k + 1] === '"') { cella += '"'; k++; } else virgolette = false; } else cella += ch; }
+      else if (ch === '"') virgolette = true;
+      else if (ch === sep) { riga.push(cella); cella = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && testo[k + 1] === '\n') k++; riga.push(cella); righe.push(riga); riga = []; cella = ''; }
+      else cella += ch;
+    }
+    if (cella || riga.length) { riga.push(cella); righe.push(riga); }
+    return righe.map(r => r.map(t => ({ t: t.trim(), l: '' })));
+  }
+  async function leggiExcel(file) {
+    if (!window.XLSX) await caricaScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
+    const wb = XLSX.read(await file.arrayBuffer());
+    const foglio = wb.Sheets[wb.SheetNames[0]];
+    if (!foglio || !foglio['!ref']) return [];
+    const area = XLSX.utils.decode_range(foglio['!ref']), righe = [];
+    for (let r = area.s.r; r <= area.e.r; r++) {
+      const riga = [];
+      for (let c = area.s.c; c <= area.e.c; c++) {
+        const cella = foglio[XLSX.utils.encode_cell({ r, c })];
+        // l = link "nascosto" dietro al testo della cella (quando il nome stesso è cliccabile)
+        riga.push({ t: cella ? String(cella.w ?? cella.v ?? '').trim() : '', l: cella && cella.l ? cella.l.Target || '' : '' });
+      }
+      righe.push(riga);
+    }
+    return righe;
+  }
+  // capisce da solo quale colonna è il nome e quale il link
+  function trovaEsercizi(griglia) {
+    const righe = griglia.filter(r => r.some(c => c.t || c.l));
+    if (!righe.length) return { esercizi: [], colNome: -1, colLink: -1 };
+    const èLink = t => /^https?:\/\//i.test(t);
+    const intestazione = righe[0].map(c => semplifica(c.t));
+    let colNome = intestazione.findIndex(t => /nome|esercizi|exercise|name|titolo/.test(t));
+    let colLink = intestazione.findIndex((t, k) => k !== colNome && /link|url|video|drive|esempio/.test(t));
+    const conIntestazione = colNome >= 0 || colLink >= 0;
+    const dati = conIntestazione ? righe.slice(1) : righe;
+    const colonne = Math.max(...righe.map(r => r.length));
+    if (colLink < 0) {   // la colonna con più indirizzi web
+      let migliore = 0;
+      for (let k = 0; k < colonne; k++) { const n = dati.filter(r => r[k] && èLink(r[k].t)).length; if (n > migliore && k !== colNome) { migliore = n; colLink = k; } }
+    }
+    if (colNome < 0) {   // la prima colonna con testo che non è un link
+      for (let k = 0; k < colonne && colNome < 0; k++) if (k !== colLink && dati.some(r => r[k] && r[k].t && !èLink(r[k].t))) colNome = k;
+    }
+    const perChiave = new Map();
+    for (const r of dati) {
+      const nome = r[colNome] ? r[colNome].t : '';
+      if (!nome || èLink(nome)) continue;
+      const cl = colLink >= 0 ? r[colLink] : null;
+      const link = cl && èLink(cl.t) ? cl.t : cl && èLink(cl.l) ? cl.l : èLink(r[colNome].l) ? r[colNome].l : '';
+      perChiave.set(chiaveNome(nome), { nome: nome.slice(0, 200), link: link.slice(0, 2000) });
+    }
+    return { esercizi: [...perChiave.values()], colNome, colLink, nomi: conIntestazione ? righe[0].map(c => c.t) : null };
+  }
+  async function importaLibreria(file) {
+    try {
+      avvisa('Leggo «' + file.name + '»…');
+      const griglia = /\.(csv|tsv|txt)$/i.test(file.name) ? leggiCSV(await file.text()) : await leggiExcel(file);
+      const { esercizi: trovati, colNome, colLink, nomi } = trovaEsercizi(griglia);
+      if (!trovati.length) { avvisa('Nel file non ho trovato esercizi: serve una colonna con i nomi e una con i link'); return; }
+      const conLink = trovati.filter(e => e.link).length;
+      const nuovi = trovati.filter(e => !dallaLibreria(e.nome)).length;
+      const cambiati = trovati.filter(e => { const v = dallaLibreria(e.nome); return v && e.link && e.link !== (v.link || ''); }).length;
+      const colonna = k => k < 0 ? 'nessuna' : nomi && nomi[k] ? '«' + nomi[k] + '»' : 'colonna ' + String.fromCharCode(65 + k);
+      if (!confirm('Nel file ci sono ' + trovati.length + ' esercizi (' + conLink + ' con link).\n'
+        + 'Nomi presi da: ' + colonna(colNome) + ' · link da: ' + colonna(colLink) + '\n\n'
+        + nuovi + ' nuovi · ' + cambiati + ' con il link aggiornato. Gli altri esercizi della libreria restano come sono.\n\nImportare?')) return;
+      const conIl = trovati.filter(e => e.link), senza = trovati.filter(e => !e.link).map(e => ({ nome: e.nome }));
+      for (let k = 0; k < conIl.length; k += 500) ok(await sb.from('libreria_esercizi').upsert(conIl.slice(k, k + 500), { onConflict: 'coach_id,chiave' }));
+      for (let k = 0; k < senza.length; k += 500) ok(await sb.from('libreria_esercizi').upsert(senza.slice(k, k + 500), { onConflict: 'coach_id,chiave', ignoreDuplicates: true }));
+      await caricaLibreria(); cercaLibreria = ''; disegnaLibreria();
+      avvisa('Libreria aggiornata: ' + nuovi + ' nuovi, ' + cambiati + ' aggiornati');
+    } catch (e) { errore(e, 'Importazione'); }
   }
 
   /* ---------- editor di UNA sessione ---------- */
@@ -2140,7 +2449,7 @@
     const righe = b.righe.map((r, i) => crea('li', { class: 'editor-riga' },
       crea('span', { class: 'num' }, String(i + 1).padStart(2, '0')),
       crea('div', { class: 'editor-campi' },
-        campo('Esercizio', r.nome, v => r.nome = v, { attr: { placeholder: 'es. Squat al muro', 'data-riga': i } }),
+        campoNomeEsercizio(r, i),
         campo('Serie × rip.', r.serie, v => r.serie = v, { attr: { placeholder: 'es. 3 × 10' } }),
         campo('Recupero', r.recupero, v => r.recupero = v, { attr: { placeholder: 'es. 60"' } }),
         campo('Nota scritta per il cliente', r.nota, v => r.nota = v, { largo: true, attr: { placeholder: 'es. Schiena appoggiata, ginocchia in linea con i piedi' } }),
@@ -2169,6 +2478,8 @@
       crea('div', { class: 'editor-fondo' },
         crea('button', { type: 'button', class: 'bottone piccolo secondario',
           onclick: () => { b.righe.push(rigaVuota()); disegnaEditor(b.righe.length - 1); } }, '+ Aggiungi esercizio'),
+        crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => apriLibreria() },
+          'Libreria esercizi', libreriaPronta ? crea('span', { class: 'conta-libreria' }, libreria.length) : null),
         crea('div', { class: 'azioni' },
           crea('button', { type: 'button', class: 'link-testo', onclick: () => { if (confirm('Lasciare le modifiche senza salvarle?')) chiudiEditor(); } }, 'Annulla'),
           crea('button', { type: 'button', class: 'bottone', id: 'salva-scheda', disabled: !!registrazione, onclick: salvaScheda }, icona('spunta'), 'Salva sessione')))));
@@ -2236,6 +2547,7 @@
       if (audioDaCancellare.length) sb.storage.from('audio').remove(audioDaCancellare).catch(() => {});
       if (esempiDaCancellare.length) sb.storage.from('esempi').remove(esempiDaCancellare.flatMap(p => [p, copertinaDi(p)])).catch(() => {});
       inModificaScheda = false; bozzaScheda = null;
+      imparaDallaScheda(righe);   // esercizi nuovi con link → entrano da soli in libreria
       await caricaClienti(); await caricaDatiCliente();
       avvisa('Sessione ' + b.numero + ' salvata · ' + nomeSettimana(settimana).toLowerCase());
     } catch (e) {
