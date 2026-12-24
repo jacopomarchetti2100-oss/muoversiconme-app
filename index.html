@@ -1144,6 +1144,7 @@
       if (!io) { await sb.auth.signOut(); esci(); $('errore-login').textContent = 'Account non ancora attivo: scrivi al tuo allenatore.'; return; }
       $('utente-nome').textContent = io.nome || 'Ciao';
       $('utente-ruolo').textContent = '';
+      await eliminaVideoScaduti();
       if (io.ruolo === 'coach') {
         await caricaClienti();
         await caricaLibreria();
@@ -1170,11 +1171,23 @@
     clienti = ok(await sb.from('profili').select('*').eq('coach_id', io.id).order('nome'));
     await contaDaVedere();
   }
+  // I video caricati da più di 14 giorni: si cancella solo il file, restano commenti, note e "visto" (SQL 11).
+  // Ognuno cancella quelli che può vedere: il cliente i suoi, il coach quelli dei suoi clienti.
+  const GIORNI_VIDEO = 14;
+  const videoEliminato = v => !!(v && v.eliminato_il);
+  async function eliminaVideoScaduti() {
+    try {
+      const limite = new Date(Date.now() - GIORNI_VIDEO * 864e5).toISOString();
+      const { data, error } = await sb.from('video').select('id, percorso').is('eliminato_il', null).lt('caricato_il', limite).limit(500);
+      if (error || !data || !data.length) return;   // se manca la colonna (SQL 11 non ancora eseguito) non fa nulla
+      const percorsi = data.map(v => v.percorso).filter(Boolean);
+      if (percorsi.length) { const { error: e2 } = await sb.storage.from('video').remove(percorsi); if (e2) return; }
+      await sb.from('video').update({ eliminato_il: new Date().toISOString() }).in('id', data.map(v => v.id));
+    } catch (e) { console.error(e); }
+  }
   async function contaDaVedere() {
-    // con la nota del cliente (SQL 08); se la colonna non c'è ancora, senza
-    let risposta = await sb.from('video').select('id, cliente_id, esercizio_id, caricato_il, commentato_il, nota_cliente, nota_cliente_il').eq('stato', 'da-vedere').order('caricato_il');
-    if (risposta.error) risposta = await sb.from('video').select('id, cliente_id, esercizio_id, caricato_il, commentato_il').eq('stato', 'da-vedere').order('caricato_il');
-    const righe = ok(risposta);
+    // i video già eliminati dopo 14 giorni non servono più nelle notifiche
+    const righe = ok(await sb.from('video').select('*').eq('stato', 'da-vedere').order('caricato_il')).filter(r => !videoEliminato(r));
     daVederePer = {};
     for (const r of righe) daVederePer[r.cliente_id] = (daVederePer[r.cliente_id] || 0) + 1;
     // nome e settimana degli esercizi (chiesti una volta sola)
@@ -1382,8 +1395,9 @@
       ok(await sb.from('video').upsert({
         esercizio_id: es.id, cliente_id: io.id, percorso, nome_file: scelto.name, peso: file.size, durata,
         stato: 'da-vedere', commento: '', commentato_il: null, caricato_il: new Date().toISOString(),
+        ...(videoEliminato(vecchio) ? { eliminato_il: null } : {}),
       }, { onConflict: 'esercizio_id' }));
-      if (vecchio && vecchio.percorso !== percorso) sb.storage.from('video').remove([vecchio.percorso]).catch(() => {});
+      if (vecchio && !videoEliminato(vecchio) && vecchio.percorso !== percorso) sb.storage.from('video').remove([vecchio.percorso]).catch(() => {});
       await sb.from('messaggi').insert({ cliente_id: io.id, tipo: 'evento', testo: io.nome + ' ha caricato il video: ' + es.nome });
       avvisa('Video inviato al tuo allenatore');
     } catch (e) { errore(e, 'Caricamento video'); }
@@ -1868,6 +1882,12 @@
           contenuto = barraAvanzamento(es.id);
         } else if (!v) {
           contenuto = pulsanteCarica(es, 'Carica video');
+        } else if (videoEliminato(v)) {
+          contenuto = crea('div', { class: 'stato-video' },
+            crea('span', { class: 'etichetta' }, icona('orologio'), 'Video eliminato dopo ' + GIORNI_VIDEO + ' giorni'),
+            crea('div', { class: 'azioni' }, pulsanteCarica(es, 'Carica di nuovo')),
+            metaVideo(v),
+            campoNotaCliente(es, v));
         } else {
           const visto = v.stato === 'visto';
           contenuto = crea('div', { class: 'stato-video' },
@@ -2010,7 +2030,9 @@
     } else {
       const visto = v.stato === 'visto';
       cellaVideo = crea('div', { class: 'stato-video' },
-        crea('button', { type: 'button', class: 'bottone piccolo' + (visto ? ' secondario' : ''), onclick: () => guarda(v, (c.nome || '') + ' · ' + es.nome) }, icona('play'), 'Guarda il video'),
+        videoEliminato(v)
+          ? crea('span', { class: 'etichetta' }, icona('orologio'), 'Video eliminato dopo ' + GIORNI_VIDEO + ' giorni')
+          : crea('button', { type: 'button', class: 'bottone piccolo' + (visto ? ' secondario' : ''), onclick: () => guarda(v, (c.nome || '') + ' · ' + es.nome) }, icona('play'), 'Guarda il video'),
         metaVideo(v),
         crea('span', { class: 'etichetta ' + (visto ? 'verde' : 'attesa') }, icona(visto ? 'spunta' : 'orologio'), visto ? 'Visto' : 'Da vedere'),
         v.nota_cliente ? crea('div', { class: 'nota-del-cliente' }, crea('span', { class: 'meta' }, 'Nota di ' + (c.nome || 'cliente')), crea('p', null, v.nota_cliente)) : null);
