@@ -2072,7 +2072,6 @@
     const comandi = crea('div', { class: 'sessione-azioni' },
       s.riserva ? null : tasto('↑', 'Sposta su', () => spostaSessione(i, -1), i === 0),
       s.riserva ? null : tasto('↓', 'Sposta giù', () => spostaSessione(i, 1), i >= vere.length - 1),
-      s.riserva ? null : crea('button', { type: 'button', class: 'bottone piccolo secondario', title: 'Sposta in un\'altra settimana', onclick: () => apriSposta(s, i) }, 'Sposta'),
       elenco.length ? crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => copiaSessione(s, i) }, 'Copia') : null,
       crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => apriEditor(s) }, icona('matita'), 'Modifica'),
       crea('button', { type: 'button', class: 'link-testo elimina-sessione', onclick: () => eliminaSessione(s, i) }, 'Elimina'));
