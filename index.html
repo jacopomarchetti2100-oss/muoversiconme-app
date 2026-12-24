@@ -643,6 +643,32 @@
     .sessione.chiusa .meta { white-space: nowrap; }
     .sessione.chiusa .resoconto-coach { flex-wrap: nowrap; white-space: nowrap; }
     @media (max-width: 600px) { .sessione.chiusa .resoconto-coach, .sessione.chiusa .sessione-testa > .meta { display: none; } }
+    /* ====== CLIENTE: solo la settimana in corso ====== */
+    .settimana-sola { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+    .settimana-sola .settimana-voce { cursor: default; }
+
+    /* ====== SESSIONI: trascinare per riordinare + spostare in un'altra settimana ====== */
+    .maniglia { flex: none; display: grid; place-items: center; width: 26px; height: 34px; margin-right: -4px; padding: 0; border: 0; border-radius: 4px;
+      background: transparent; color: var(--tenue); cursor: grab; touch-action: none; }
+    .maniglia svg { width: 18px; height: 18px; }
+    .maniglia:hover { background: var(--superficie-2); color: var(--testo); }
+    .sessione-testa:has(> .maniglia) > .sessione-titolo { margin-right: auto; }
+    .sessione.chiusa .sessione-testa > .maniglia { display: grid; }
+    body.trascinando, body.trascinando * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+    body.trascinando .sessione:not(.trascinata) { transition: transform .18s ease; }
+    .sessione.trascinata { position: relative; z-index: 5; box-shadow: 0 18px 40px rgba(0,0,0,.45); opacity: .96; }
+    dialog.sposta { width: min(560px, 94vw); }
+    .sposta-corpo { padding: 0 18px 20px; display: grid; gap: 16px; max-height: 72vh; overflow-y: auto; }
+    .sposta-mese { display: grid; gap: 8px; }
+    .sposta-settimane { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .sposta-voce { display: grid; gap: 2px; padding: 10px 8px; border-radius: 6px; border: 1px solid var(--linea); background: var(--superficie); color: var(--testo); font: inherit; text-align: center; cursor: pointer; }
+    .sposta-voce strong { font-weight: 500; font-size: .9rem; }
+    .sposta-voce small { color: var(--tenue); font-size: .75rem; }
+    .sposta-voce:hover:not(:disabled) { border-color: var(--colore-principale); background: color-mix(in srgb, var(--colore-principale) 14%, var(--superficie)); }
+    .sposta-voce.in-corso { border-color: color-mix(in srgb, var(--colore-principale) 55%, transparent); }
+    .sposta-voce.qui { opacity: .45; cursor: default; }
+    @media (max-width: 600px) { .sposta-settimane { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
     /* ====== LIBRERIA ESERCIZI: suggerimenti sotto "Esercizio" + finestra della libreria ====== */
     .con-suggerimenti { position: relative; }
     .suggerimenti { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none;
@@ -1539,7 +1565,7 @@
           v.commento ? crea('p', { class: 'novita-testo' }, v.commento) : null,
           v.commento_audio ? lettoreNotaAudio(v.commento_audio, v.commento_audio_durata, 'Commento audio') : null),
         crea('div', { class: 'novita-azioni' },
-          meseDi(settimanaDi(es)) === meseOra ? crea('button', { type: 'button', class: 'link-testo', onclick: () => vaiAEsercizio(es.id, settimanaDi(es)) }, 'Vedi esercizio') : null,
+          settimanaDi(es) === (io.settimana || 1) ? crea('button', { type: 'button', class: 'link-testo', onclick: () => vaiAEsercizio(es.id, settimanaDi(es)) }, 'Vedi esercizio') : null,
           crea('button', { type: 'button', class: 'bottone piccolo', onclick: () => segnaLetti([v]) }, icona('spunta'), 'Letto'))))));
   }
 
@@ -1714,15 +1740,18 @@
     ...altro);
 
   function disegnaCliente() {
-    // il cliente vede solo il mese in corso, con le sue 4 settimane; dentro la settimana, le sessioni
+    // il cliente vede SOLO la settimana in corso (quella che il coach segna come attuale); dentro, le sessioni
     const inCorso = io.settimana || 1;
-    if (!settimanaVista || meseDi(settimanaVista) !== meseDi(inCorso)) settimanaVista = inCorso;
+    settimanaVista = inCorso;
     const esercizi = eserciziVista();   // tutti gli esercizi della settimana scelta (per il riepilogo)
     const attivo = document.activeElement, fuoco = attivo && attivo.dataset && (attivo.dataset.nota ? '[data-nota="' + attivo.dataset.nota + '"]' : attivo.dataset.minuti ? '[data-minuti="' + attivo.dataset.minuti + '"]' : null);
     disegnaNovitaCliente();
     $('cli-occhiello').textContent = 'Ciao ' + (io.nome || '');
     $('cli-titolo').replaceChildren('Mese ', crea('em', null, meseDi(inCorso) + '.'));
-    $('cli-settimane').replaceChildren(barraSettimane(inCorso));
+    // niente linguette delle altre settimane: solo l'indicazione di quella in corso
+    $('cli-settimane').replaceChildren(crea('div', { class: 'settimana-sola' },
+      crea('span', { class: 'settimana-voce piccola attiva' }, 'Settimana ' + settimanaNelMese(inCorso), crea('small', null, 'in corso')),
+      crea('span', { class: 'meta' }, settimanaNelMese(inCorso) + 'ª di ' + SETTIMANE_PER_MESE + ' del mese')));
 
     const box = $('scheda-cliente');
     // le sessioni vuote il cliente non le vede (la numerazione resta quella dell'allenatore)
@@ -1920,11 +1949,17 @@
     const comandi = crea('div', { class: 'sessione-azioni' },
       s.riserva ? null : tasto('↑', 'Sposta su', () => spostaSessione(i, -1), i === 0),
       s.riserva ? null : tasto('↓', 'Sposta giù', () => spostaSessione(i, 1), i >= vere.length - 1),
+      s.riserva ? null : crea('button', { type: 'button', class: 'bottone piccolo secondario', title: 'Sposta in un\'altra settimana', onclick: () => apriSposta(s, i) }, 'Sposta'),
       elenco.length ? crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => copiaSessione(s, i) }, 'Copia') : null,
       crea('button', { type: 'button', class: 'bottone piccolo secondario', onclick: () => apriEditor(s) }, icona('matita'), 'Modifica'),
       crea('button', { type: 'button', class: 'link-testo elimina-sessione', onclick: () => eliminaSessione(s, i) }, 'Elimina'));
-    return crea('section', { class: 'sessione' + (sessioneChiusa(s) ? ' chiusa' : ''), style: stileColore(s.colore), 'aria-label': 'Sessione ' + (i + 1) },
-      testaSessione(s, i, s.riserva ? null : crea('div', { class: 'resoconto-coach' }, riassuntoResoconto(s)), comandi),
+    const testa = testaSessione(s, i, s.riserva ? null : crea('div', { class: 'resoconto-coach' }, riassuntoResoconto(s)), comandi);
+    // maniglia per trascinare la sessione e cambiarne l'ordine nella settimana
+    if (!s.riserva && vere.length > 1) testa.prepend(crea('button', { type: 'button', class: 'maniglia', title: 'Trascina per spostare', 'aria-label': 'Trascina per cambiare l\'ordine della sessione ' + (i + 1),
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
+      onpointerdown: ev => iniziaTrascinamento(ev, i) }));
+    return crea('section', { class: 'sessione' + (sessioneChiusa(s) ? ' chiusa' : ''), style: stileColore(s.colore), 'aria-label': 'Sessione ' + (i + 1), 'data-indice': s.riserva ? null : i },
+      testa,
       elenco.length
         ? crea('table', { class: 'tabella' },
             crea('thead', null, crea('tr', null, ['Esercizio', 'Ripetizioni', 'Video di ' + (c.nome || 'cliente'), 'Il tuo feedback'].map(t => crea('th', { scope: 'col' }, t)))),
@@ -1999,11 +2034,109 @@
     const vere = sessioniDella(settimanaVista).filter(s => !s.riserva), j = i + verso;
     if (j < 0 || j >= vere.length) return;
     [vere[i], vere[j]] = [vere[j], vere[i]];
+    await salvaOrdine(vere);
+  }
+  // salva il nuovo ordine delle sessioni della settimana (solo quelle cambiate)
+  async function salvaOrdine(vere) {
     try {
       await Promise.all(vere.map((s, k) => s.ordine === k + 1 ? null : sb.from('sessioni').update({ ordine: k + 1 }).eq('id', s.id).then(ok)));
       vere.forEach((s, k) => { s.ordine = k + 1; });
+    } catch (e) { errore(e, 'Spostamento'); await caricaDatiCliente().catch(() => {}); }
+    disegna();
+  }
+
+  /* ----- trascinare una sessione (mouse o dito) per cambiarne l'ordine nella settimana ----- */
+  let trascino = null;
+  function iniziaTrascinamento(ev, da) {
+    if (ev.button > 0 || trascino) return;
+    ev.preventDefault();
+    const sez = ev.currentTarget.closest('.sessione'), lista = [...sez.parentElement.querySelectorAll(':scope > .sessione[data-indice]')];
+    const scorre = (() => { const p = sez.closest('.pannello'); return p && p.scrollHeight > p.clientHeight && getComputedStyle(p).overflowY !== 'visible' ? p : null; })();
+    trascino = { da, a: da, sez, lista, y0: ev.clientY, y: ev.clientY, scorre, scroll0: scorre ? scorre.scrollTop : scrollY, timer: null, id: ev.pointerId };
+    sez.classList.add('trascinata'); document.body.classList.add('trascinando');
+    ev.currentTarget.setPointerCapture(ev.pointerId);
+    const muovi = e => { if (e.pointerId !== trascino.id) return; trascino.y = e.clientY; aggiornaTrascinamento(); };
+    const fine = async e => {
+      if (e.pointerId !== trascino.id) return;
+      const t = trascino; trascino = null; clearInterval(t.timer);
+      removeEventListener('pointermove', muovi); removeEventListener('pointerup', fine); removeEventListener('pointercancel', fine);
+      document.body.classList.remove('trascinando');
+      t.lista.forEach(x => { x.style.transform = ''; x.classList.remove('trascinata'); });
+      if (e.type === 'pointercancel' || t.a === t.da) return;
+      const vere = sessioniDella(settimanaVista).filter(s => !s.riserva);
+      const [presa] = vere.splice(t.da, 1); vere.splice(t.a, 0, presa);
+      await salvaOrdine(vere);
+      avvisa('Sessione spostata al posto ' + (t.a + 1));
+    };
+    addEventListener('pointermove', muovi); addEventListener('pointerup', fine); addEventListener('pointercancel', fine);
+    // vicino ai bordi la pagina scorre da sola
+    trascino.timer = setInterval(() => {
+      if (!trascino) return;
+      const r = trascino.scorre ? trascino.scorre.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+      const passo = trascino.y < r.top + 80 ? -14 : trascino.y > r.bottom - 80 ? 14 : 0;
+      if (passo) { if (trascino.scorre) trascino.scorre.scrollTop += passo; else scrollBy(0, passo); aggiornaTrascinamento(); }
+    }, 16);
+  }
+  function aggiornaTrascinamento() {
+    const t = trascino; if (!t) return;
+    const scrollOra = t.scorre ? t.scorre.scrollTop : scrollY;
+    const dy = t.y - t.y0 + (scrollOra - t.scroll0);
+    t.sez.style.transform = 'translateY(' + dy + 'px)';
+    // dove andrebbe: confronto il centro della sessione trascinata con i centri delle altre
+    const altezza = t.sez.offsetHeight, centro = t.sez.offsetTop + altezza / 2 + dy;
+    let a = 0;
+    t.lista.forEach((x, k) => { if (k !== t.da && x.offsetTop + x.offsetHeight / 2 < centro) a++; });
+    t.a = a;
+    const l = t.lista, spazio = l.length > 1 ? l[1].offsetTop - (l[0].offsetTop + l[0].offsetHeight) : 16;
+    const salto = altezza + Math.max(0, spazio);   // le altre scivolano di un posto per fare spazio
+    t.lista.forEach((x, k) => {
+      if (k === t.da) return;
+      const sposta = t.da < a && k > t.da && k <= a ? -salto : t.da > a && k >= a && k < t.da ? salto : 0;
+      x.style.transform = sposta ? 'translateY(' + sposta + 'px)' : '';
+    });
+  }
+
+  /* ----- spostare una sessione in un'altra settimana (anche di un altro mese) ----- */
+  function apriSposta(s, i) {
+    const c = clienteSel(); if (!c) return;
+    let d = $('sposta-sessione');
+    if (!d) { d = crea('dialog', { class: 'lettore sposta', id: 'sposta-sessione', 'aria-labelledby': 'sposta-titolo' }); document.body.append(d); }
+    const inCorso = c.settimana || 1;
+    const mesi = mesiDisponibili(inCorso); mesi.push(Math.max(...mesi) + 1);   // anche il mese dopo l'ultimo programmato
+    const quante = n => sessioni.filter(x => x.settimana === n).length;
+    d.replaceChildren(
+      crea('div', { class: 'lettore-testa' },
+        crea('strong', { id: 'sposta-titolo' }, 'Sposta la sessione ' + (i + 1) + (s.nome ? ' · ' + s.nome : '')),
+        crea('button', { type: 'button', class: 'chiudi', onclick: () => d.close() }, 'Chiudi ✕')),
+      crea('div', { class: 'sposta-corpo' },
+        crea('p', { class: 'meta' }, 'Scegli la settimana: la sessione ci va con esercizi, link, note e i video già caricati da ' + (c.nome || 'il cliente') + '. Finisce in fondo alle sessioni di quella settimana.'),
+        mesi.map(m => crea('div', { class: 'sposta-mese' },
+          crea('span', { class: 'occhiello' }, 'Mese ' + m + (m === meseDi(inCorso) ? ' · in corso' : '')),
+          crea('div', { class: 'sposta-settimane' }, settimaneDelMese(m).map(n => {
+            const qui = n === s.settimana, k = quante(n);
+            return crea('button', { type: 'button', class: 'sposta-voce' + (qui ? ' qui' : '') + (n === inCorso ? ' in-corso' : ''), disabled: qui,
+              onclick: () => { d.close(); spostaInSettimana(s, n); } },
+              crea('strong', null, 'Settimana ' + settimanaNelMese(n)),
+              crea('small', null, qui ? 'è qui' : k ? k + (k === 1 ? ' sessione' : ' sessioni') : 'vuota'));
+          }))))));
+    if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  }
+  async function spostaInSettimana(s, n) {
+    const da = s.settimana;
+    try {
+      ok(await sb.from('sessioni').update({ settimana: n, ordine: prossimoOrdine(n) }).eq('id', s.id));
+      const ids = eserciziDi(s).map(e => e.id);
+      if (ids.length) {
+        const { error } = await sb.from('esercizi').update({ settimana: n }).in('id', ids);
+        if (error) { await sb.from('sessioni').update({ settimana: da }).eq('id', s.id); throw error; }   // torna com'era
+      }
+      // rinumera le sessioni rimaste nella settimana di partenza (1, 2, 3… senza buchi)
+      const rimaste = sessioni.filter(x => x.settimana === da && x.id !== s.id).sort((a, b) => (a.ordine || 0) - (b.ordine || 0));
+      await Promise.all(rimaste.map((x, k) => x.ordine === k + 1 ? null : sb.from('sessioni').update({ ordine: k + 1 }).eq('id', x.id)));
+      await caricaDatiCliente();
       disegna();
-    } catch (e) { errore(e, 'Spostamento'); }
+      avvisa('Sessione spostata in ' + nomeSettimana(n).toLowerCase());
+    } catch (e) { errore(e, 'Spostamento'); await caricaDatiCliente().catch(() => {}); disegna(); }
   }
 
   // Copia: la sessione resta "in memoria" in questo browser finché non la incolli (anche su un altro cliente)
