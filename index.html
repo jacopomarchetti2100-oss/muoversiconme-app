@@ -1739,6 +1739,14 @@
         crea('span', { class: 'freccia', 'aria-hidden': 'true', svg: ICONE.giu }))),
     ...altro);
 
+  // mese e settimana di oggi sul calendario: le settimane partono dal lunedì
+  // (es. dicembre 2026: 1-6 = 1ª, 7-13 = 2ª, 14-20 = 3ª, 21-27 = 4ª, 28-31 = 5ª)
+  function settimanaDelCalendario(d = new Date()) {
+    const primo = new Date(d.getFullYear(), d.getMonth(), 1), spostamento = (primo.getDay() + 6) % 7;
+    const mese = d.toLocaleDateString('it-IT', { month: 'long' });
+    return { mese: mese.charAt(0).toUpperCase() + mese.slice(1), numero: Math.ceil((d.getDate() + spostamento) / 7) };
+  }
+
   function disegnaCliente() {
     // il cliente vede SOLO la settimana in corso (quella che il coach segna come attuale); dentro, le sessioni
     const inCorso = io.settimana || 1;
@@ -1747,17 +1755,16 @@
     const attivo = document.activeElement, fuoco = attivo && attivo.dataset && (attivo.dataset.nota ? '[data-nota="' + attivo.dataset.nota + '"]' : attivo.dataset.minuti ? '[data-minuti="' + attivo.dataset.minuti + '"]' : null);
     disegnaNovitaCliente();
     $('cli-occhiello').textContent = 'Ciao ' + (io.nome || '');
-    $('cli-titolo').replaceChildren('Mese ', crea('em', null, meseDi(inCorso) + '.'));
-    // niente linguette delle altre settimane: solo l'indicazione di quella in corso
-    $('cli-settimane').replaceChildren(crea('div', { class: 'settimana-sola' },
-      crea('span', { class: 'settimana-voce piccola attiva' }, 'Settimana ' + settimanaNelMese(inCorso), crea('small', null, 'in corso')),
-      crea('span', { class: 'meta' }, settimanaNelMese(inCorso) + 'ª di ' + SETTIMANE_PER_MESE + ' del mese')));
+    // titolo dal calendario di oggi: "Dicembre · 4ª settimana." (niente linguette delle altre settimane)
+    const oggi = settimanaDelCalendario();
+    $('cli-titolo').replaceChildren(oggi.mese + ' · ', crea('em', null, oggi.numero + 'ª settimana.'));
+    $('cli-settimane').replaceChildren();
 
     const box = $('scheda-cliente');
     // le sessioni vuote il cliente non le vede (la numerazione resta quella dell'allenatore)
     const lista = sessioniDella(settimanaVista).map((s, i) => ({ s, i, es: eserciziDi(s) })).filter(x => x.es.length);
     if (!lista.length) {
-      box.replaceChildren(crea('div', { class: 'vuoto' }, crea('strong', null, 'La scheda della settimana ' + settimanaNelMese(settimanaVista) + ' è in preparazione.'), nomeAllenatore() + ' la caricherà qui a breve.'));
+      box.replaceChildren(crea('div', { class: 'vuoto' }, crea('strong', null, 'La scheda di questa settimana è in preparazione.'), nomeAllenatore() + ' la caricherà qui a breve.'));
       $('riepilogo-cliente').replaceChildren();
       return;
     }
