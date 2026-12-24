@@ -643,6 +643,22 @@
     .sessione.chiusa .meta { white-space: nowrap; }
     .sessione.chiusa .resoconto-coach { flex-wrap: nowrap; white-space: nowrap; }
     @media (max-width: 600px) { .sessione.chiusa .resoconto-coach, .sessione.chiusa .sessione-testa > .meta { display: none; } }
+    /* ====== NOTIFICHE DEL COACH: divise per cliente, ogni cliente si apre e si chiude ====== */
+    .novita-gruppi { display: grid; gap: 8px; }
+    .novita-gruppo { border-radius: 8px; background: var(--superficie); overflow: hidden; }
+    .novita-cliente { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; background: transparent; color: var(--testo); font: inherit; text-align: left; cursor: pointer; }
+    @media (hover: hover) { .novita-cliente:hover { background: rgba(255, 138, 31, .08); } }
+    .novita-nome { display: grid; gap: 1px; flex: 1; min-width: 0; }
+    .novita-nome strong { font-weight: 500; }
+    .conta-novita { flex: none; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 99px; background: #ff8a1f; color: #1b252e; font-size: .8rem; font-weight: 600; display: grid; place-items: center; }
+    .novita-cliente .freccia { flex: none; display: grid; transition: transform .2s ease; color: var(--tenue); }
+    .novita-cliente .freccia svg { width: 18px; height: 18px; }
+    .novita-gruppo.aperto .novita-cliente .freccia { transform: rotate(180deg); }
+    .novita-gruppo .novita-lista { padding: 0 12px 12px; }
+    .novita-gruppo .novita-lista[hidden] { display: none; }
+    .novita-gruppo .novita-voce { grid-template-columns: minmax(0, 1fr) auto; background: rgba(255, 255, 255, .04); border-left: 3px solid #ff8a1f; }
+    @media (max-width: 600px) { .novita-gruppo .novita-voce { grid-template-columns: 1fr; } .novita-gruppo .novita-azioni { grid-column: 1; } }
+
     /* ====== CLIENTE: solo la settimana in corso ====== */
     .settimana-sola { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
     .settimana-sola .settimana-voce { cursor: default; }
@@ -1570,28 +1586,45 @@
   }
 
   let novitaCoach = [];            // [{ v, es }] video da vedere di tutti i clienti
-  let novitaTutte = false;         // mostra l'elenco completo
+  const novitaAperte = new Set();  // clienti aperti nel riquadro delle notifiche (coach)
   const eserciziNoti = new Map();  // esercizio_id → { nome, settimana } (per non richiederli ogni volta)
   function disegnaNovitaCoach() {
     const box = $('coach-novita');
     const lista = novitaCoach.filter(x => clienti.some(c => c.id === x.v.cliente_id));
     box.hidden = !lista.length;
     if (!lista.length) { box.replaceChildren(); return; }
-    const visibili = novitaTutte ? lista : lista.slice(0, 4);
+    // divise per cliente: ogni cliente è una riga che si apre e si chiude (accordion)
+    const gruppi = new Map();
+    for (const x of lista) { if (!gruppi.has(x.v.cliente_id)) gruppi.set(x.v.cliente_id, []); gruppi.get(x.v.cliente_id).push(x); }
+    const quando = ({ v }) => new Date(!videoNuovo(v) && v.nota_cliente_il ? v.nota_cliente_il : v.caricato_il);
+    const ordinati = [...gruppi.entries()].sort((a, b) => Math.max(...b[1].map(quando)) - Math.max(...a[1].map(quando)));   // prima chi ha scritto per ultimo
     box.replaceChildren(
       crea('div', { class: 'novita-testa' },
-        crea('strong', null, lista.length === 1 ? '1 video da vedere' : lista.length + ' video da vedere'),
-        lista.length > 4 ? crea('button', { type: 'button', class: 'link-testo', onclick: () => { novitaTutte = !novitaTutte; disegna(); } }, novitaTutte ? 'Mostra meno' : 'Mostra tutti') : null),
-      crea('ul', { class: 'novita-lista' }, visibili.map(({ v, es }) => {
-        const c = clienti.find(x => x.id === v.cliente_id), nome = (c && c.nome) || 'Cliente', soloNota = !videoNuovo(v);
-        return crea('li', { class: 'novita-voce' },
-          avatar(c || { nome }, 'arancio'),
-          crea('div', { class: 'novita-corpo' },
-            crea('p', { class: 'chi' }, crea('strong', null, nome), soloNota ? ' ha scritto una nota su ' : ' ha caricato ', crea('strong', null, es.nome)),
-            crea('p', { class: 'meta' }, 'Mese ' + meseDi(es.settimana || 1) + ' · Sett. ' + settimanaNelMese(es.settimana || 1) + ' · ' + formattaOra(soloNota && v.nota_cliente_il ? v.nota_cliente_il : v.caricato_il)),
-            v.nota_cliente ? crea('p', { class: 'novita-testo' }, '“' + v.nota_cliente + '”') : null),
-          crea('div', { class: 'novita-azioni' },
-            crea('button', { type: 'button', class: 'bottone piccolo', onclick: () => apriNovita(v, es) }, 'Apri')));
+        crea('strong', null, (lista.length === 1 ? '1 video da vedere' : lista.length + ' video da vedere') + (gruppi.size > 1 ? ' · ' + gruppi.size + ' clienti' : '')),
+        gruppi.size > 1 ? crea('button', { type: 'button', class: 'link-testo', onclick: () => {
+          const tutti = ordinati.every(([id]) => novitaAperte.has(id));
+          ordinati.forEach(([id]) => tutti ? novitaAperte.delete(id) : novitaAperte.add(id)); disegnaNovitaCoach();
+        } }, ordinati.every(([id]) => novitaAperte.has(id)) ? 'Chiudi tutti' : 'Apri tutti') : null),
+      crea('div', { class: 'novita-gruppi' }, ordinati.map(([id, voci]) => {
+        const c = clienti.find(x => x.id === id), nome = (c && c.nome) || 'Cliente', aperto = novitaAperte.has(id), idLista = 'novita-di-' + id;
+        const ultima = voci.map(quando).sort((a, b) => b - a)[0];
+        return crea('section', { class: 'novita-gruppo' + (aperto ? ' aperto' : '') },
+          crea('button', { type: 'button', class: 'novita-cliente', 'aria-expanded': String(aperto), 'aria-controls': idLista,
+            onclick: () => { aperto ? novitaAperte.delete(id) : novitaAperte.add(id); disegnaNovitaCoach(); } },
+            avatar(c || { nome }, 'arancio'),
+            crea('span', { class: 'novita-nome' }, crea('strong', null, nome), crea('small', { class: 'meta' }, 'ultimo ' + formattaOra(ultima))),
+            crea('span', { class: 'conta-novita' }, voci.length),
+            crea('span', { class: 'freccia', 'aria-hidden': 'true', svg: ICONE.giu })),
+          crea('ul', { class: 'novita-lista', id: idLista, hidden: !aperto }, voci.map(({ v, es }) => {
+            const soloNota = !videoNuovo(v);
+            return crea('li', { class: 'novita-voce' },
+              crea('div', { class: 'novita-corpo' },
+                crea('p', { class: 'chi' }, soloNota ? 'Nota su ' : 'Video di ', crea('strong', null, es.nome)),
+                crea('p', { class: 'meta' }, 'Mese ' + meseDi(es.settimana || 1) + ' · Sett. ' + settimanaNelMese(es.settimana || 1) + ' · ' + formattaOra(quando({ v }))),
+                v.nota_cliente ? crea('p', { class: 'novita-testo' }, '“' + v.nota_cliente + '”') : null),
+              crea('div', { class: 'novita-azioni' },
+                crea('button', { type: 'button', class: 'bottone piccolo', onclick: () => apriNovita(v, es) }, 'Apri')));
+          })));
       })));
   }
   async function apriNovita(v, es) {
