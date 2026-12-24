@@ -674,8 +674,11 @@
     .lib-riga.in-modifica { align-items: flex-start; }
     .lib-campi { display: grid; gap: 6px; flex: 1; }
     .lib-piede:empty { display: none; }
-    .coach-piede { display: flex; justify-content: space-between; align-items: center; gap: 14px 24px; flex-wrap: wrap; margin-top: 28px; padding: 16px 20px;
-      border-radius: 6px; border: 1px dashed color-mix(in srgb, var(--colore-principale) 45%, transparent); background: color-mix(in srgb, var(--colore-principale) 7%, transparent); }
+    /* colonna del coach: le programmazioni scorrono, il riquadro della libreria resta sotto, a parte */
+    .colonna-coach { display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; }
+    .colonna-coach > .pannello { flex: 1; }
+    .coach-piede { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding: 14px 20px;
+      border-radius: 6px; border: 1px solid color-mix(in srgb, var(--colore-principale) 35%, transparent); background: color-mix(in srgb, var(--colore-principale) 9%, var(--superficie)); }
     .coach-piede:empty { display: none; }
     .piede-testo { display: grid; gap: 3px; min-width: 0; flex: 1 1 280px; }
     .piede-testo strong { font-weight: 500; }
@@ -749,12 +752,15 @@
 
     <!-- ================= 3. VISTA ALLENATORE ================= -->
     <section class="cruscotto" id="vista-coach" hidden aria-label="Area allenatore">
-      <div class="pannello">
-        <section class="novita" id="coach-novita" hidden aria-label="Video da vedere"></section>
-        <div class="coach-griglia">
-          <nav class="clienti-lista" id="lista-clienti" aria-label="I tuoi clienti"></nav>
-          <div class="dettaglio" id="dettaglio-coach"></div>
+      <div class="colonna-coach">
+        <div class="pannello">
+          <section class="novita" id="coach-novita" hidden aria-label="Video da vedere"></section>
+          <div class="coach-griglia">
+            <nav class="clienti-lista" id="lista-clienti" aria-label="I tuoi clienti"></nav>
+            <div class="dettaglio" id="dettaglio-coach"></div>
+          </div>
         </div>
+        <!-- riquadro a parte, sotto le programmazioni: libreria esercizi + carica il foglio aggiornato -->
         <footer class="coach-piede" id="coach-piede" aria-label="Libreria esercizi"></footer>
       </div>
       <aside class="chat" id="chat-coach" aria-label="Chat con il cliente"></aside>
@@ -1471,6 +1477,9 @@
     $('lettore-titolo').textContent = titolo;
     video.hidden = true; $('lettore-foto').hidden = true; cornice.hidden = false; attesa.hidden = false;
     cornice.onload = () => { attesa.hidden = true; };
+    // YouTube vuole sapere da quale sito arriva il video (solo l'indirizzo del sito, non la pagina):
+    // senza, mostra "Errore 153 · configurazione del video player". Per Drive resta tutto nascosto.
+    cornice.referrerPolicy = info.tipo === 'youtube' ? 'strict-origin-when-cross-origin' : 'no-referrer';
     cornice.src = info.incorpora;
     fuori.href = info.url; fuori.textContent = info.tipo === 'drive' ? 'Apri in Drive ↗' : 'Apri su YouTube ↗'; fuori.hidden = false;
     if (typeof lettore.showModal === 'function') lettore.showModal(); else lettore.setAttribute('open', '');
