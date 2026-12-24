@@ -674,6 +674,12 @@
     .lib-riga.in-modifica { align-items: flex-start; }
     .lib-campi { display: grid; gap: 6px; flex: 1; }
     .lib-piede:empty { display: none; }
+    .coach-piede { display: flex; justify-content: space-between; align-items: center; gap: 14px 24px; flex-wrap: wrap; margin-top: 28px; padding: 16px 20px;
+      border-radius: 6px; border: 1px dashed color-mix(in srgb, var(--colore-principale) 45%, transparent); background: color-mix(in srgb, var(--colore-principale) 7%, transparent); }
+    .coach-piede:empty { display: none; }
+    .piede-testo { display: grid; gap: 3px; min-width: 0; flex: 1 1 280px; }
+    .piede-testo strong { font-weight: 500; }
+    .coach-piede .azioni { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
     @media (max-width: 600px) {
       .lib-aggiungi { grid-template-columns: 1fr; }
       .lib-riga.in-modifica { flex-direction: column; align-items: stretch; }
@@ -749,6 +755,7 @@
           <nav class="clienti-lista" id="lista-clienti" aria-label="I tuoi clienti"></nav>
           <div class="dettaglio" id="dettaglio-coach"></div>
         </div>
+        <footer class="coach-piede" id="coach-piede" aria-label="Libreria esercizi"></footer>
       </div>
       <aside class="chat" id="chat-coach" aria-label="Chat con il cliente"></aside>
     </section>
@@ -2155,6 +2162,24 @@
   async function caricaLibreria() {
     const { data, error } = await sb.from('libreria_esercizi').select('id, nome, link').order('nome');
     libreriaPronta = !error; libreria = error ? [] : data || [];
+    disegnaPiedeCoach();
+  }
+  // fascia in fondo alla pagina del coach: carica il foglio aggiornato senza aprire una sessione
+  function disegnaPiedeCoach() {
+    const piede = $('coach-piede'); if (!piede) return;
+    const file = crea('input', { type: 'file', accept: '.xlsx,.xls,.csv,.tsv,.txt', hidden: true });
+    file.addEventListener('change', () => { const f = file.files[0]; file.value = ''; if (f) importaLibreria(f); });
+    const n = libreria.length;
+    piede.replaceChildren(
+      crea('div', { class: 'piede-testo' },
+        crea('strong', null, 'Libreria esercizi'),
+        crea('span', { class: 'meta' }, !libreriaPronta ? 'Non ancora attiva: va eseguito supabase/10-libreria-esercizi.sql'
+          : !n ? 'Carica il tuo foglio da Google Drive (File → Scarica → Microsoft Excel): quando scrivi un esercizio ti suggerisco nome e link.'
+          : n + (n === 1 ? ' esercizio' : ' esercizi') + ' · hai aggiornato il foglio su Drive? Scaricalo come Excel e caricalo qui.')),
+      libreriaPronta ? crea('div', { class: 'azioni' },
+        crea('button', { type: 'button', class: 'link-testo', onclick: () => apriLibreria() }, 'Apri libreria'),
+        crea('button', { type: 'button', class: 'bottone piccolo', onclick: () => file.click() }, icona('carica'), n ? 'Carica foglio aggiornato' : 'Carica il foglio'),
+        file) : '');
   }
   // cerca anche a pezzi e senza accenti: "squ mur" trova "Squat al muro"; prima quelli che iniziano così
   function suggerimenti(testo) {
